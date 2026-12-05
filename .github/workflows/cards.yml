@@ -1,0 +1,86 @@
+# Fayren Projects: NIKKE Edition. Keeps the profile up to date.
+#   1. validates config/profile.mjs (and warns if README.md / assets/ were not rebuilt after a config change)
+#   2. draws the live cards (rank, career, simulation room, views, Spotify) into dist/
+#   3. publishes dist/ to the `output` branch, which the README links to
+# This workflow NEVER commits or pushes to the default branch: README.md and assets/ are static files that the
+# repository owner builds (`npm run build`) and commits. Only the `output` branch is written by the workflow.
+# Nothing here contains a username: it comes from config/profile.mjs or the repository owner.
+name: Profile cards
+
+on:
+  schedule:
+    - cron: "0 * * * *" # hourly
+  workflow_dispatch: # "Run workflow" button in the Actions tab
+  push:
+    branches: [main]
+    # Only source changes trigger a run (e.g. after you changed config/profile.mjs or the Spotify setup).
+    # The workflow writes only the `output` branch, which is not listed here, so a run can never start another run.
+    paths:
+      - "config/**"
+      - "characters/**"
+      - "lib/**"
+      - "tools/**"
+      - ".github/scripts/**"
+      - ".github/workflows/cards.yml"
+      - "package.json"
+
+# The only write is the push to the `output` branch (nothing is pushed to main).
+permissions:
+  contents: write
+
+# One run at a time; a newer run waits instead of cancelling a publish halfway.
+concurrency:
+  group: profile-cards
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate configuration
+        run: node tools/validate.mjs
+
+      # Read-only check: build in a scratch copy and compare. Nothing in the checked-out repository is changed and
+      # nothing is committed. If README.md / assets/ differ, build them on your computer and commit them yourself.
+      - name: Check that README and assets were built (warning only)
+        continue-on-error: true
+        run: |
+          cp -r . "$RUNNER_TEMP/check"
+          (cd "$RUNNER_TEMP/check" && node tools/build.mjs > /dev/null)
+          if ! diff -rq README.md "$RUNNER_TEMP/check/README.md" > /dev/null || ! diff -rq assets "$RUNNER_TEMP/check/assets" > /dev/null; then
+            echo "::warning title=README or assets are out of date::config/profile.mjs (or the code) changed after README.md and assets/ were built. Run 'npm run build' on your computer and commit README.md and assets/. The workflow does not commit to the default branch."
+          else
+            echo "README.md and assets/ match config/profile.mjs."
+          fi
+
+      # The previous cards, so a temporary API failure keeps the last good card instead of a "no signal" one.
+      - name: Fetch previous cards
+        continue-on-error: true # the branch does not exist on the very first run
+        uses: actions/checkout@v4
+        with:
+          ref: output
+          path: previous
+
+      - name: Generate live cards
+        run: node .github/scripts/generate-cards.mjs --out dist --prev previous
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Optional: leave the secrets unset and the Spotify card is shown as "not configured".
+          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
+          SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
+          SPOTIFY_REFRESH_TOKEN: ${{ secrets.SPOTIFY_REFRESH_TOKEN }}
+
+      - name: Publish to the output branch
+        uses: crazy-max/ghaction-github-pages@v4
+        with:
+          target_branch: output
+          build_dir: dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

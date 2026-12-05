@@ -1,0 +1,10 @@
+# generated or local-only
+dist/
+preview/
+node_modules/
+*.log
+
+# never commit secrets
+.env
+.env.*
+.vercel

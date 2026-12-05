@@ -1,0 +1,2845 @@
+{
+ "meta": {
+  "schema": 1,
+  "generatedAt": "2026-11-29",
+  "note": "Community-sourced snapshot, NOT an in-game export. Names/elements: prydwen.gg listing. Rarity/class/weapon/manufacturer: deepghs/game_characters dataset (covers only part of the roster). Fields with no source are null. 'unverified' entries came from the starting template's roster list and were not confirmed by either source. Characters released after these snapshots are missing; add them to characters.json.",
+  "sources": [
+   "https://www.prydwen.gg/nikke/characters",
+   "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+  ],
+  "enums": {
+   "manufacturer": [
+    "Abnormal",
+    "Elysion",
+    "Missilis",
+    "Pilgrim",
+    "Tetra"
+   ],
+   "class_": [
+    "Attacker",
+    "Defender",
+    "Supporter"
+   ],
+   "weaponType": [
+    "AR",
+    "MG",
+    "RL",
+    "SG",
+    "SMG",
+    "SR"
+   ],
+   "element": [
+    "Electric",
+    "Fire",
+    "Iron",
+    "Water",
+    "Wind"
+   ],
+   "rarity": [
+    "R",
+    "SR",
+    "SSR"
+   ]
+  }
+ },
+ "characters": [
+  {
+   "id": "2b",
+   "name": "2B",
+   "slug": "2b",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Fire",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "a2",
+   "name": "A2",
+   "slug": "a2",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Fire",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "ade",
+   "name": "Ade",
+   "slug": "ade",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Wind",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "admi",
+   "name": "Admi",
+   "slug": "admi",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Missilis",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "SR",
+   "element": "Wind",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "alice",
+   "name": "Alice",
+   "slug": "alice",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "SG",
+   "element": "Fire",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "alice-wonderland-bunny",
+   "name": "Alice: Wonderland Bunny",
+   "slug": "alice-wonderland-bunny",
+   "variantOf": "alice",
+   "variant": "Wonderland Bunny",
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Water",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "anchor",
+   "name": "Anchor",
+   "slug": "anchor",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Wind",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "anis",
+   "name": "Anis",
+   "slug": "anis",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Defender",
+   "weaponType": "RL",
+   "element": "Iron",
+   "rarity": "SR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "anis-sparkling-summer",
+   "name": "Anis: Sparkling Summer",
+   "slug": "anis-sparkling-summer",
+   "variantOf": "anis",
+   "variant": "Sparkling Summer",
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Electric",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "anne-miracle-fairy",
+   "name": "Anne: Miracle Fairy",
+   "slug": "anne-miracle-fairy",
+   "variantOf": null,
+   "variant": "Miracle Fairy",
+   "manufacturer": "Missilis",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "RL",
+   "element": "Wind",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "aria",
+   "name": "Aria",
+   "slug": "aria",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "MG",
+   "element": "Water",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "asuka-shikinami-langley",
+   "name": "Asuka Shikinami Langley",
+   "slug": "asuka-shikinami-langley",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Fire",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "bay",
+   "name": "Bay",
+   "slug": "bay",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Fire",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "belorta",
+   "name": "Belorta",
+   "slug": "belorta",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "RL",
+   "element": "Electric",
+   "rarity": "SR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "biscuit",
+   "name": "Biscuit",
+   "slug": "biscuit",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "RL",
+   "element": "Electric",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "blanc",
+   "name": "Blanc",
+   "slug": "blanc",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Defender",
+   "weaponType": "AR",
+   "element": "Wind",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "brid",
+   "name": "Brid",
+   "slug": "brid",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Elysion",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "AR",
+   "element": "Water",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "centi",
+   "name": "Centi",
+   "slug": "centi",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Missilis",
+   "squad": null,
+   "class": "Defender",
+   "weaponType": "RL",
+   "element": "Iron",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "chime",
+   "name": "Chime",
+   "slug": "chime",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": null,
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "unverified",
+   "sources": []
+  },
+  {
+   "id": "cinderella",
+   "name": "Cinderella",
+   "slug": "cinderella",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": null,
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "unverified",
+   "sources": []
+  },
+  {
+   "id": "clay",
+   "name": "Clay",
+   "slug": "clay",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Electric",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "cocoa",
+   "name": "Cocoa",
+   "slug": "cocoa",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "SR",
+   "element": "Fire",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "crow",
+   "name": "Crow",
+   "slug": "crow",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Missilis",
+   "squad": null,
+   "class": "Defender",
+   "weaponType": "SMG",
+   "element": "Fire",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "crown",
+   "name": "Crown",
+   "slug": "crown",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Iron",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "d",
+   "name": "D",
+   "slug": "d",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Elysion",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "SMG",
+   "element": "Wind",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "d-killer-wife",
+   "name": "D: Killer Wife",
+   "slug": "d-killer-wife",
+   "variantOf": "d",
+   "variant": "Killer Wife",
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Fire",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "delta",
+   "name": "Delta",
+   "slug": "delta",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Elysion",
+   "squad": null,
+   "class": "Defender",
+   "weaponType": "SR",
+   "element": "Wind",
+   "rarity": "SR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "diesel",
+   "name": "Diesel",
+   "slug": "diesel",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Elysion",
+   "squad": null,
+   "class": "Defender",
+   "weaponType": "MG",
+   "element": "Wind",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "dolla",
+   "name": "Dolla",
+   "slug": "dolla",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "SR",
+   "element": "Wind",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "dorothy",
+   "name": "Dorothy",
+   "slug": "dorothy",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Pilgrim",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "AR",
+   "element": "Water",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "drake",
+   "name": "Drake",
+   "slug": "drake",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Missilis",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "SG",
+   "element": "Fire",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "ein",
+   "name": "Ein",
+   "slug": "ein",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Electric",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "elegg",
+   "name": "Elegg",
+   "slug": "elegg",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Electric",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "emilia",
+   "name": "Emilia",
+   "slug": "emilia",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Water",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "emma",
+   "name": "Emma",
+   "slug": "emma",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Elysion",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "MG",
+   "element": "Fire",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "epinel",
+   "name": "Epinel",
+   "slug": "epinel",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Missilis",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "SMG",
+   "element": "Wind",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "ether",
+   "name": "Ether",
+   "slug": "ether",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Missilis",
+   "squad": null,
+   "class": "Defender",
+   "weaponType": "SG",
+   "element": "Electric",
+   "rarity": "SR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "eunhwa",
+   "name": "Eunhwa",
+   "slug": "eunhwa",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Elysion",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "SR",
+   "element": "Fire",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "exia",
+   "name": "Exia",
+   "slug": "exia",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "SR",
+   "element": "Electric",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "folkwang",
+   "name": "Folkwang",
+   "slug": "folkwang",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Defender",
+   "weaponType": "AR",
+   "element": "Water",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "frima",
+   "name": "Frima",
+   "slug": "frima",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "SR",
+   "element": "Iron",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "grave",
+   "name": "Grave",
+   "slug": "grave",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": null,
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "unverified",
+   "sources": []
+  },
+  {
+   "id": "guillotine",
+   "name": "Guillotine",
+   "slug": "guillotine",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Elysion",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "MG",
+   "element": "Electric",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "guilty",
+   "name": "Guilty",
+   "slug": "guilty",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Missilis",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "SG",
+   "element": "Wind",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "harran",
+   "name": "Harran",
+   "slug": "harran",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Pilgrim",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "SR",
+   "element": "Electric",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "helm",
+   "name": "Helm",
+   "slug": "helm",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Elysion",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "SR",
+   "element": "Water",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "helm-aquamarine",
+   "name": "Helm: Aquamarine",
+   "slug": "helm-aquamarine",
+   "variantOf": "helm",
+   "variant": "Aquamarine",
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Iron",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "himeno",
+   "name": "Himeno",
+   "slug": "himeno",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Abnormal",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "SR",
+   "element": "Wind",
+   "rarity": "SR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "idoll-flower",
+   "name": "iDoll Flower",
+   "slug": "idoll-flower",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Defender",
+   "weaponType": "RL",
+   "element": "Wind",
+   "rarity": "R",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "idoll-ocean",
+   "name": "iDoll Ocean",
+   "slug": "idoll-ocean",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "SMG",
+   "element": "Water",
+   "rarity": "R",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "idoll-sun",
+   "name": "iDoll Sun",
+   "slug": "idoll-sun",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "AR",
+   "element": "Iron",
+   "rarity": "R",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "isabel",
+   "name": "Isabel",
+   "slug": "isabel",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Pilgrim",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "SG",
+   "element": "Electric",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "jackal",
+   "name": "Jackal",
+   "slug": "jackal",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Missilis",
+   "squad": null,
+   "class": "Defender",
+   "weaponType": "RL",
+   "element": "Iron",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "julia",
+   "name": "Julia",
+   "slug": "julia",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Missilis",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "AR",
+   "element": "Iron",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "k",
+   "name": "K",
+   "slug": "k",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": null,
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "unverified",
+   "sources": []
+  },
+  {
+   "id": "kilo",
+   "name": "Kilo",
+   "slug": "kilo",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Fire",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "label",
+   "name": "Label",
+   "slug": "label",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Elysion",
+   "squad": "Best Seller",
+   "class": "Defender",
+   "weaponType": "AR",
+   "element": "Iron",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://nikke.gg/label-analysis-should-you-pull"
+   ]
+  },
+  {
+   "id": "laplace",
+   "name": "Laplace",
+   "slug": "laplace",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Missilis",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "RL",
+   "element": "Iron",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "leona",
+   "name": "Leona",
+   "slug": "leona",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Water",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "liter",
+   "name": "Liter",
+   "slug": "liter",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Missilis",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "SMG",
+   "element": "Iron",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "ludmilla",
+   "name": "Ludmilla",
+   "slug": "ludmilla",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Defender",
+   "weaponType": "SMG",
+   "element": "Water",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "ludmilla-winter-owner",
+   "name": "Ludmilla: Winter Owner",
+   "slug": "ludmilla-winter-owner",
+   "variantOf": "ludmilla",
+   "variant": "Winter Owner",
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Water",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "maiden",
+   "name": "Maiden",
+   "slug": "maiden",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Elysion",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "SG",
+   "element": "Electric",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "makima",
+   "name": "Makima",
+   "slug": "makima",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Abnormal",
+   "squad": null,
+   "class": "Defender",
+   "weaponType": "SMG",
+   "element": "Water",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "marciana",
+   "name": "Marciana",
+   "slug": "marciana",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Iron",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "mari-makinami-illustrious",
+   "name": "Mari Makinami Illustrious",
+   "slug": "mari-makinami-illustrious",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Electric",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "marian",
+   "name": "Marian",
+   "slug": "marian",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": null,
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "unverified",
+   "sources": []
+  },
+  {
+   "id": "mary",
+   "name": "Mary",
+   "slug": "mary",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "SG",
+   "element": "Water",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "mary-bay-goddess",
+   "name": "Mary: Bay Goddess",
+   "slug": "mary-bay-goddess",
+   "variantOf": "mary",
+   "variant": "Bay Goddess",
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "SR",
+   "element": "Water",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "mast",
+   "name": "Mast",
+   "slug": "mast",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Electric",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "maxwell",
+   "name": "Maxwell",
+   "slug": "maxwell",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Missilis",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "SR",
+   "element": "Iron",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "mica",
+   "name": "Mica",
+   "slug": "mica",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "RL",
+   "element": "Wind",
+   "rarity": "SR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "mica-snow-buddy",
+   "name": "Mica: Snow Buddy",
+   "slug": "mica-snow-buddy",
+   "variantOf": "mica",
+   "variant": "Snow Buddy",
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Iron",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "mihara",
+   "name": "Mihara",
+   "slug": "mihara",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Missilis",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "AR",
+   "element": "Water",
+   "rarity": "SR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "milk",
+   "name": "Milk",
+   "slug": "milk",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "SR",
+   "element": "Water",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "miranda",
+   "name": "Miranda",
+   "slug": "miranda",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Elysion",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "SMG",
+   "element": "Fire",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "misato-katsuragi",
+   "name": "Misato Katsuragi",
+   "slug": "misato-katsuragi",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Iron",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "modernia",
+   "name": "Modernia",
+   "slug": "modernia",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Pilgrim",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "MG",
+   "element": "Fire",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "moran",
+   "name": "Moran",
+   "slug": "moran",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Electric",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "n102",
+   "name": "N102",
+   "slug": "n102",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Missilis",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "RL",
+   "element": "Water",
+   "rarity": "SR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "naga",
+   "name": "Naga",
+   "slug": "naga",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Electric",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "nayuta",
+   "name": "Nayuta",
+   "slug": "nayuta",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Pilgrim",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "SMG",
+   "element": "Wind",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters/nayuta"
+   ]
+  },
+  {
+   "id": "neon",
+   "name": "Neon",
+   "slug": "neon",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Elysion",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "SG",
+   "element": "Fire",
+   "rarity": "SR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "neon-blue-ocean",
+   "name": "Neon: Blue Ocean",
+   "slug": "neon-blue-ocean",
+   "variantOf": "neon",
+   "variant": "Blue Ocean",
+   "manufacturer": "Elysion",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "MG",
+   "element": "Water",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "nero",
+   "name": "Nero",
+   "slug": "nero",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Defender",
+   "weaponType": "SMG",
+   "element": "Fire",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "neve",
+   "name": "Neve",
+   "slug": "neve",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "SG",
+   "element": "Water",
+   "rarity": "SR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "nihilister",
+   "name": "Nihilister",
+   "slug": "nihilister",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Pilgrim",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "SR",
+   "element": "Fire",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "noah",
+   "name": "Noah",
+   "slug": "noah",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Pilgrim",
+   "squad": null,
+   "class": "Defender",
+   "weaponType": "RL",
+   "element": "Wind",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "noir",
+   "name": "Noir",
+   "slug": "noir",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "SG",
+   "element": "Wind",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "noise",
+   "name": "Noise",
+   "slug": "noise",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "RL",
+   "element": "Electric",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "novel",
+   "name": "Novel",
+   "slug": "novel",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Defender",
+   "weaponType": "SMG",
+   "element": "Iron",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "pascal",
+   "name": "Pascal",
+   "slug": "pascal",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Iron",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "pepper",
+   "name": "Pepper",
+   "slug": "pepper",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Missilis",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "SG",
+   "element": "Wind",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "phantom",
+   "name": "Phantom",
+   "slug": "phantom",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Water",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "poli",
+   "name": "Poli",
+   "slug": "poli",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Elysion",
+   "squad": null,
+   "class": "Defender",
+   "weaponType": "SG",
+   "element": "Water",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "power",
+   "name": "Power",
+   "slug": "power",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Abnormal",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "RL",
+   "element": "Fire",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "prika",
+   "name": "Prika",
+   "slug": "prika",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "SR",
+   "element": "Water",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://lootandwaifus.com/character/prika-nikke/",
+    "https://buffbuff.com/blog/nikke-bitter-spice-update"
+   ]
+  },
+  {
+   "id": "privaty",
+   "name": "Privaty",
+   "slug": "privaty",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Elysion",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "AR",
+   "element": "Water",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "privaty-unkind-maid",
+   "name": "Privaty: Unkind Maid",
+   "slug": "privaty-unkind-maid",
+   "variantOf": "privaty",
+   "variant": "Unkind Maid",
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Electric",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "product-08",
+   "name": "Product 08",
+   "slug": "product-08",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Missilis",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "SR",
+   "element": "Electric",
+   "rarity": "R",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "product-12",
+   "name": "Product 12",
+   "slug": "product-12",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Missilis",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "MG",
+   "element": "Fire",
+   "rarity": "R",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "product-23",
+   "name": "Product 23",
+   "slug": "product-23",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Missilis",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "SG",
+   "element": "Wind",
+   "rarity": "R",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "quency",
+   "name": "Quency",
+   "slug": "quency",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Missilis",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "SMG",
+   "element": "Electric",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "quency-escape-queen",
+   "name": "Quency: Escape Queen",
+   "slug": "quency-escape-queen",
+   "variantOf": "quency",
+   "variant": "Escape Queen",
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Water",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "quiry",
+   "name": "Quiry",
+   "slug": "quiry",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Wind",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "ram",
+   "name": "Ram",
+   "slug": "ram",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Wind",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "rapi",
+   "name": "Rapi",
+   "slug": "rapi",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Elysion",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "AR",
+   "element": "Fire",
+   "rarity": "SR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "rapunzel",
+   "name": "Rapunzel",
+   "slug": "rapunzel",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Pilgrim",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "RL",
+   "element": "Iron",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "red-hood",
+   "name": "Red Hood",
+   "slug": "red-hood",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Iron",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "rei",
+   "name": "Rei",
+   "slug": "rei",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Defender",
+   "weaponType": "SMG",
+   "element": "Water",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "rei-ayanami",
+   "name": "Rei Ayanami",
+   "slug": "rei-ayanami",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Fire",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "rem",
+   "name": "Rem",
+   "slug": "rem",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Water",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "rosanna",
+   "name": "Rosanna",
+   "slug": "rosanna",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "MG",
+   "element": "Electric",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "rosanna-chic-ocean",
+   "name": "Rosanna: Chic Ocean",
+   "slug": "rosanna-chic-ocean",
+   "variantOf": "rosanna",
+   "variant": "Chic Ocean",
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Wind",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "rouge",
+   "name": "Rouge",
+   "slug": "rouge",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Electric",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "rumani",
+   "name": "Rumani",
+   "slug": "rumani",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Fire",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "rupee",
+   "name": "Rupee",
+   "slug": "rupee",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "AR",
+   "element": "Iron",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "rupee-winter-shopper",
+   "name": "Rupee: Winter Shopper",
+   "slug": "rupee-winter-shopper",
+   "variantOf": "rupee",
+   "variant": "Winter Shopper",
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Defender",
+   "weaponType": "AR",
+   "element": "Electric",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "sakura",
+   "name": "Sakura",
+   "slug": "sakura",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "SR",
+   "element": "Fire",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "sakura-bloom-in-summer",
+   "name": "Sakura: Bloom in Summer",
+   "slug": "sakura-bloom-in-summer",
+   "variantOf": "sakura",
+   "variant": "Bloom in Summer",
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Wind",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "scarlet",
+   "name": "Scarlet",
+   "slug": "scarlet",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Pilgrim",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "AR",
+   "element": "Electric",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "scarlet-black-shadow",
+   "name": "Scarlet: Black Shadow",
+   "slug": "scarlet-black-shadow",
+   "variantOf": "scarlet",
+   "variant": "Black Shadow",
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Wind",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "signal",
+   "name": "Signal",
+   "slug": "signal",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Elysion",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "SMG",
+   "element": "Fire",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "sin",
+   "name": "Sin",
+   "slug": "sin",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Missilis",
+   "squad": null,
+   "class": "Defender",
+   "weaponType": "AR",
+   "element": "Electric",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "snow-white",
+   "name": "Snow White",
+   "slug": "snow-white",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Pilgrim",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "AR",
+   "element": "Iron",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "snow-white-innocent-days",
+   "name": "Snow White: Innocent Days",
+   "slug": "snow-white-innocent-days",
+   "variantOf": "snow-white",
+   "variant": "Innocent Days",
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Iron",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "soda",
+   "name": "Soda",
+   "slug": "soda",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "MG",
+   "element": "Fire",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "soda-twinkling-bunny",
+   "name": "Soda: Twinkling Bunny",
+   "slug": "soda-twinkling-bunny",
+   "variantOf": "soda",
+   "variant": "Twinkling Bunny",
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Iron",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "soldier-eg",
+   "name": "Soldier EG",
+   "slug": "soldier-eg",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Elysion",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "AR",
+   "element": "Electric",
+   "rarity": "R",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "soldier-fa",
+   "name": "Soldier FA",
+   "slug": "soldier-fa",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Elysion",
+   "squad": null,
+   "class": "Defender",
+   "weaponType": "SG",
+   "element": "Iron",
+   "rarity": "R",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "soldier-ow",
+   "name": "Soldier OW",
+   "slug": "soldier-ow",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Elysion",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "SMG",
+   "element": "Fire",
+   "rarity": "R",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "soline",
+   "name": "Soline",
+   "slug": "soline",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Elysion",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "SMG",
+   "element": "Iron",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "sugar",
+   "name": "Sugar",
+   "slug": "sugar",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "SG",
+   "element": "Iron",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "tia",
+   "name": "Tia",
+   "slug": "tia",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Iron",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "tove",
+   "name": "Tove",
+   "slug": "tove",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Water",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "trony",
+   "name": "Trony",
+   "slug": "trony",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Fire",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  },
+  {
+   "id": "vesti",
+   "name": "Vesti",
+   "slug": "vesti",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Elysion",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "RL",
+   "element": "Water",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "viper",
+   "name": "Viper",
+   "slug": "viper",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "SG",
+   "element": "Water",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "volume",
+   "name": "Volume",
+   "slug": "volume",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "SMG",
+   "element": "Wind",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "yan",
+   "name": "Yan",
+   "slug": "yan",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Supporter",
+   "weaponType": "RL",
+   "element": "Fire",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "yulha",
+   "name": "Yulha",
+   "slug": "yulha",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Tetra",
+   "squad": null,
+   "class": "Attacker",
+   "weaponType": "SR",
+   "element": "Fire",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "yuni",
+   "name": "Yuni",
+   "slug": "yuni",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": "Missilis",
+   "squad": null,
+   "class": "Defender",
+   "weaponType": "RL",
+   "element": "Fire",
+   "rarity": "SSR",
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters",
+    "https://huggingface.co/datasets/deepghs/game_characters/raw/a32da70afb9b987623a0aa7fb5f772b31827f6e1/nikke/index.json"
+   ]
+  },
+  {
+   "id": "zwei",
+   "name": "Zwei",
+   "slug": "zwei",
+   "variantOf": null,
+   "variant": null,
+   "manufacturer": null,
+   "squad": null,
+   "class": null,
+   "weaponType": null,
+   "element": "Electric",
+   "rarity": null,
+   "portrait": null,
+   "description": null,
+   "status": "sourced",
+   "sources": [
+    "https://www.prydwen.gg/nikke/characters"
+   ]
+  }
+ ]
+}
