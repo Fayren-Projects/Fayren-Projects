@@ -42,6 +42,6 @@ Yoo, I'm Fayren. Just a random kid bored with life, creating projects, still lea
 
 <img src="./assets/footer.svg" width="100%" alt="Mission complete. Signed Fayren." />
 
-<sub>Fan-made and unofficial. Not affiliated with Shift Up.</sub>
+<sub>Fan-made and unofficial. All NIKKE-related names and assets belong to their respective owners. This project is not affiliated with, endorsed by, or sponsored by SHIFT UP.</sub>
 
 </div>
