@@ -1,8 +1,7 @@
 // Draws the "Operational Evaluation" card (a NIKKE-style ARK ranking panel) from the contributions
 // of the last 365 days.
-// Run by the "Profile cards" workflow through .github/scripts/generate-cards.mjs.
+// Run by the "Profile cards" workflow through .github/scripts/generate-cards.mjs (the total comes from lib/contributions.mjs).
 // The insignia are vector (lib/nikke.mjs rankEmblem), so no image assets are needed.
-import { fetchRetry, httpError } from "../../lib/http.mjs";
 import { C, cham, esc, fontFace, fontStyle, hex, patterns, plus, rankEmblem, reducedMotion, uniq } from "../../lib/nikke.mjs";
 
 // Other cards import these from here.
@@ -34,15 +33,6 @@ export function rankFor(total) {
   const rr = Math.floor(((total - floor) / span) * 100);
   const next = division < 3 ? `${tier.name} ${division + 1}` : t + 1 === TIERS.length - 1 ? "VICTORY" : `${TIERS[t + 1].name} 1`;
   return { tier, t, division, rr, next, toNext: Math.ceil(ceil - total) };
-}
-
-export async function fetchTotal(user) {
-  const res = await fetchRetry(`https://github.com/users/${encodeURIComponent(user)}/contributions`, { headers: { "User-Agent": "fayren-profile-cards" } });
-  if (!res.ok) throw httpError(res, "contributions page");
-  const html = await res.text();
-  const m = html.match(/id="js-contribution-activity-description"[^>]*>\s*([\d,]+)\s+contributions?/);
-  if (!m) throw new Error("could not find the contribution total (GitHub page layout changed?)");
-  return Number(m[1].replace(/,/g, ""));
 }
 
 export async function renderRankCard(total) {

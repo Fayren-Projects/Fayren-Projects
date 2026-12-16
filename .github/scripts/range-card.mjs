@@ -2,9 +2,8 @@
 // is a hostile sim drone. Targets pop up one at a time, an ARK assault rifle shoots them (tracer,
 // recoil, damage numbers, 25-round magazine with reloads) and each kill leaves a hit mark, until the
 // board is cleared. Level-4 days are CORE HITS (weak-point shots) with a red frame.
-// Run: node .github/scripts/range-card.mjs <user> <out.svg>
+// Data: the shared snapshot from lib/contributions.mjs (cells = the profile graph, total = its contribution count).
 // Everything is vector and original: no game artwork is embedded.
-import { fetchRetry, httpError } from "../../lib/http.mjs";
 import { C, brackets, cut, f, fontStyle, hex, patterns, plus, uniq } from "../../lib/nikke.mjs";
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
@@ -16,18 +15,6 @@ const DAMAGE = [0, 34, 40, 40, 160];
 const PAD_TINT = [0, 0.16, 0.26, 0.38, 0.52];
 // Muted accents so neighbouring drones differ.
 const DRONES = [C.silver, C.gold, C.live, C.soft];
-
-export async function fetchGrid(user) {
-  const res = await fetchRetry(`https://github.com/users/${encodeURIComponent(user)}/contributions`, { headers: { "User-Agent": "fayren-profile-cards" } });
-  if (!res.ok) throw httpError(res, "contributions page");
-  const html = await res.text();
-  const cells = [...html.matchAll(/data-date="(\d{4}-\d{2}-\d{2})" id="contribution-day-component-(\d+)-(\d+)" data-level="(\d)"/g)].map((m) => ({
-    date: m[1], row: +m[2], col: +m[3], level: +m[4],
-  }));
-  if (!cells.length) throw new Error("Could not read the contribution graph");
-  const total = Number(html.match(/id="js-contribution-activity-description"[^>]*>\s*([\d,]+)/)?.[1].replace(/,/g, "") ?? 0);
-  return { cells, total };
-}
 
 // SMIL values/keyTimes from [seconds, value] events, resting at `rest` at both ends of the loop.
 function track(L, rest, events) {

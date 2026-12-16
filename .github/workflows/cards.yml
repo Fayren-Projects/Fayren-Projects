@@ -1,7 +1,9 @@
 # Fayren Projects: NIKKE Edition. Keeps the profile up to date.
 #   1. validates config/profile.mjs (and warns if README.md / assets/ were not rebuilt after a config change)
-#   2. draws the live cards (rank, career, simulation room, views, Spotify) into dist/
-#   3. publishes dist/ to the `output` branch, which the README links to
+#   2. draws the live cards (rank, career, simulation room, views, Spotify) into dist/. Rank, career and the simulation room read ONE
+#      shared snapshot of the contribution calendar (GraphQL, public + private counts, read with the CONTRIBUTIONS_TOKEN secret)
+#   3. verifies dist/ (valid cards, data not older than 12 hours, no secret inside) and, only if that passes,
+#   4. publishes dist/ to the `output` branch, which the README links to
 # This workflow NEVER commits or pushes to the default branch: README.md and assets/ are static files that the
 # repository owner builds (`npm run build`) and commits. Only the `output` branch is written by the workflow.
 # Nothing here contains a username: it comes from config/profile.mjs or the repository owner.
@@ -71,8 +73,20 @@ jobs:
       - name: Generate live cards
         run: node .github/scripts/generate-cards.mjs --out dist --prev previous
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # A CLASSIC token of the profile owner with the read:user scope and nothing more (INSTALLATION.md, section F2).
+          # The run checks the account and the scope (GET /user, X-OAuth-Scopes) before reading anything, and fails if either is wrong.
+          # Only daily counts are requested: no private repository name, URL or commit message is ever read, stored or drawn.
+          CONTRIBUTIONS_TOKEN: ${{ secrets.CONTRIBUTIONS_TOKEN }}
           # Optional: leave the secrets unset and the Spotify card is shown as "not configured".
+          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
+          SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
+          SPOTIFY_REFRESH_TOKEN: ${{ secrets.SPOTIFY_REFRESH_TOKEN }}
+
+      # Gate: exit code 1 (nothing is published) when a card is invalid or its data is older than 12 hours, or a secret leaked.
+      - name: Verify generated cards
+        run: node tools/verify-dist.mjs dist
+        env:
+          CONTRIBUTIONS_TOKEN: ${{ secrets.CONTRIBUTIONS_TOKEN }}
           SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
           SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
           SPOTIFY_REFRESH_TOKEN: ${{ secrets.SPOTIFY_REFRESH_TOKEN }}

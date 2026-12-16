@@ -114,7 +114,7 @@ Until a username is known, the README shows grey placeholder cards from `assets/
 3. After about a minute you should see a green tick, a branch called **`output`** containing `rank.svg`, `career.svg`, `range.svg`, `views.svg` and `spotify.svg` (it reads NOT CONFIGURED until the Spotify secrets exist), and a **summary table** on the run page listing every card's status.
 
 The workflow then repeats **every hour** and when you push changes to `config/`, `characters/`, `lib/`, `tools/` or the scripts. The workflow only writes the `output` branch, which does not trigger it, so there is no loop; it never commits to `main`.
-No secrets are needed for the stats cards: GitHub provides `GITHUB_TOKEN` to every run. The first push already starts the workflow (it changes `config/`), so the live images appear about a minute after you upload; until then the cards that come from the `output` branch show as missing images.
+The stats cards need one secret, `CONTRIBUTIONS_TOKEN` (section F2): without it the run turns red and nothing is published. The first push already starts the workflow (it changes `config/`), so the live images appear about a minute after you upload; until then the cards that come from the `output` branch show as missing images.
 
 **Checklist** (open `https://github.com/YOUR_GITHUB_USERNAME`):
 
@@ -151,9 +151,46 @@ A failed data source never breaks the page: a card shows "NO SIGNAL" or "NOT CON
 | `SPOTIFY_CLIENT_ID` | Repository **Settings, Secrets and variables, Actions, Repository secrets** | step 2 (or add by hand) |
 | `SPOTIFY_CLIENT_SECRET` | same place | step 2 (or add by hand) |
 | `SPOTIFY_REFRESH_TOKEN` | same place | step 2 only: it comes out of Spotify's one-time approval, so it cannot be copied from a web page |
-| `GITHUB_TOKEN` | automatic | nothing to create |
+| `CONTRIBUTIONS_TOKEN` | same place | you create it (section F2); required by the Rank, Personnel and Simulation cards |
+| `GITHUB_TOKEN` | automatic | nothing to create (only used to publish the `output` branch) |
 
 Never paste these values into a file in the repository. They are read only inside the workflow and are never written to the SVG, the README or the logs. If Spotify revokes the refresh token the card shows "NO SIGNAL" (or keeps the previous card) and the log says to run `spotify-auth.mjs` again.
+
+### F2. Contribution token (REQUIRED for the Rank, Personnel and Simulation cards)
+
+The three contribution cards count public **and private** contributions, as numbers only. The built-in `GITHUB_TOKEN` cannot read private contributions, so they use a token of your own account.
+
+**Token requirements (all of them are checked on every run, before any number is read):**
+
+| Requirement | Why | What happens otherwise |
+| --- | --- | --- |
+| A **classic** personal access token (Settings, Developer settings, Personal access tokens, **Tokens (classic)**) | GitHub reports a classic token's scopes in the `X-OAuth-Scopes` header of `GET /user`, the only documented way to confirm them. Fine-grained and app tokens do not report scopes, so the run cannot confirm `read:user` and refuses them. | Red run: "GitHub did not report the token's scopes ... Use a classic personal access token". |
+| Scope **`read:user`** (the parent scope `user` also works). Nothing else. | Needed to read your profile's contribution data. | Red run: "CONTRIBUTIONS_TOKEN lacks the read:user scope". |
+| **No `repo` scope** | `repo` would let a leaked token read your private code. The cards never need it. | Not a failure, but a warning in the log: "more scopes than needed". Recreate the token with `read:user` only. |
+| The token belongs to the **same account** as `profile.githubUsername` | Only the owner's own token can include the owner's private counts. | Red run: "belongs to a different account". |
+| A secret named exactly **`CONTRIBUTIONS_TOKEN`** | The workflow reads this name only. | Red run: "CONTRIBUTIONS_TOKEN is not set". |
+
+Steps:
+
+1. GitHub, **Settings, Developer settings, Personal access tokens, Tokens (classic), Generate new token (classic)**. Tick **only** `read:user`. Pick an expiry you can remember (for example one year) and copy the token. If your repositories belong to an organisation that enforces SAML SSO, authorise the token for it ("Configure SSO"), otherwise GitHub answers "access denied".
+2. Repository **Settings, Secrets and variables, Actions, New repository secret**: name `CONTRIBUTIONS_TOKEN`, value = the token. Add it **before** pushing this version, otherwise the first run turns red and keeps the previous cards.
+3. In your profile settings (**Settings, Public profile, Contributions & activity**) tick **Include private contributions on my profile**.
+4. Run the workflow once by hand (**Actions, Profile cards, Run workflow**) and compare: the number on the Rank card should equal the number GitHub shows above your contribution graph **while you are signed in**.
+
+**What the token check can and cannot prove.** It proves the token is yours and has `read:user`. It cannot prove that private contributions are included: that depends on the profile setting in step 3, which GitHub does not expose through the API. With the setting off the cards stay valid but show public counts only. Step 4 is the manual confirmation, and it is yours to do once.
+
+What is shown: only totals, active days and levels. No repository name, URL or commit message of private work is requested, stored, drawn or logged, and the token never appears in a file, the log, `status.json` or the SVG (`npm test` and the workflow's "Verify generated cards" step check this).
+
+**What the Personnel Record labels mean.** The header says "ACTIVITY: PUBLIC + PRIVATE // REPOS: PUBLIC".
+- Total contributions, streaks, the 20-week sparkline and the badges count public and private contributions (numbers only), since your account was created.
+- COMMITS (last year) is read for the same window as the Rank card (`totalCommitContributions` of `contributionsCollection`). That query has no privacy filter, so the card says PUBLIC + PRIVATE: it shows what GitHub counts for your account. Private work is included only as far as GitHub includes it for a `read:user` token (the cards deliberately use no `repo` scope) and your **Include private contributions on my profile** setting. GitHub documents the field only as "how many commits were made by the user in this time span" and reports contributions a token cannot access separately (`restrictedContributionsCount`, which the cards never request), so how much private work this number holds has not been confirmed against the live API. TOTAL CONTRIBUTIONS is the number built from the combined public + private calendar.
+- PULL REQUESTS and ISSUES are searches for public items, all time.
+- STARS EARNED and LANGUAGES come from the public repositories you own (forks left out).
+- CONTRIBUTED TO is GitHub's list of public repositories you "recently" contributed to. GitHub gives that field no date window, so the card says RECENT and does not claim a period.
+
+**Freshness.** The three cards read one shared snapshot per run. If GitHub cannot be read, the previous cards are kept for up to **12 hours** (see `status.json` on the `output` branch: `fresh`, `unchanged`, `stale`, `failed`, plus a `source` block that records that the account and token scope were verified and which date window was read). After that the run turns red (GitHub emails you) and nothing is published until the data is valid again. When the token expires, create a new one and update the secret.
+
+**Incomplete data stops the run.** GitHub's calendar is checked before use: every day of the window GitHub reports must be present exactly once, in order, with the right weekday, the total must equal the daily counts, and the last-year calendar must agree day by day with the yearly calendars. Anything else is a red run, never a zero.
 
 ## G. Vercel live now-playing (*Optional*)
 
@@ -180,6 +217,9 @@ See [`characters/README.md`](characters/README.md) for the full format and how t
 - **The workflow stopped running:** GitHub pauses scheduled workflows after 60 days without repository activity. Click **Run workflow** or push any commit.
 - **Views show an error or 0:** the counter is the public service `visitor-badge.laobi.icu`. If it is down the card keeps its previous value or shows "NO DATA"; set `stats.views.enabled: false` to stop drawing it (the README does not show it anymore).
 - **Rate limits:** the cards handle them (previous card kept, `::warning::` in the log). Hourly runs stay far below GitHub's limits.
+- **Red run, "CONTRIBUTIONS_TOKEN is not set" / "not authorised" / "lacks the read:user scope" / "did not report the token's scopes" / "different account":** add or renew the secret as a classic `read:user` token of your own account (section F2). The `output` branch keeps its last publication meanwhile.
+- **Red run, "contribution data rejected (...)":** GitHub returned an incomplete or inconsistent calendar. The message names the check that failed (numbers only). The next hourly run usually settles it; if it repeats, open an issue with that line.
+- **Red run, "older than 12 h":** GitHub could not be read for more than 12 hours, so nothing was published. Check the step log (rate limit, expired token) and run the workflow again.
 - **Warning "README or assets are out of date":** you changed `config/profile.mjs` (or the code) without rebuilding. Run `npm run build` locally and commit `README.md` and `assets/`; the workflow will not do it for you.
 - **Check your own edits:** `npm run validate`. Run the self-test with `npm test`.
 

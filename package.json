@@ -9,6 +9,7 @@
     "validate": "node tools/validate.mjs",
     "build": "node tools/validate.mjs && node tools/build.mjs",
     "cards": "node .github/scripts/generate-cards.mjs --out dist",
+    "verify": "node tools/verify-dist.mjs dist",
     "test": "node tools/test.mjs"
   }
 }

@@ -1,62 +1,58 @@
 // Draws the "Personnel Record" card (NIKKE-style ARK file): contributions, streaks, combat stats and languages.
-// Replaces the github-readme-stats and streak-stats cards. Public repositories only.
-// Run by the profile workflow: GITHUB_TOKEN=... node .github/scripts/career-card.mjs <user> <out.svg>
-import { fetchRetry, httpError } from "../../lib/http.mjs";
-import { C, cham, fetchTotal, rankFor } from "./rank-card.mjs";
+// Replaces the github-readme-stats and streak-stats cards.
+// What each number covers (the card's labels say the same, keep them in step):
+//   TOTAL CONTRIBUTIONS, streaks, sparkline, badges  public + private contribution COUNTS, all days since the account was
+//                                                    created, from the shared snapshot in lib/contributions.mjs
+//   COMMITS         commits in the same last-year window as the Rank card (GitHub's own window, passed explicitly): the
+//                   totalCommitContributions count of contributionsCollection. That query has no privacy filter, so the label
+//                   says PUBLIC + PRIVATE: it is what GitHub counts for the account. Private work is in it only as far as GitHub
+//                   includes it for a read:user token (no `repo` scope, on purpose) and the profile setting "Include private
+//                   contributions on my profile". GitHub's documentation defines the field only as "how many commits were made
+//                   by the user in this time span" and reports contributions the caller cannot access separately
+//                   (restrictedContributionsCount, never requested here), so how much private work this number holds has not
+//                   been checked against the live API. Only a count is read: never a repository, URL or message.
+//   PULL REQUESTS / ISSUES   public, all time (search "is:public")
+//   STARS EARNED    public repositories you own (forks left out)
+//   CONTRIBUTED TO  public repositories, "recently" (GitHub gives this field no date window, so the card does not claim one)
+//   LANGUAGES       public repositories you own (forks left out)
+// Counts only: no repository name, URL or message is ever requested.
+// Run by the profile workflow through .github/scripts/generate-cards.mjs.
+import { graphql } from "../../lib/contributions.mjs";
+import { C, cham, rankFor } from "./rank-card.mjs";
 import { barcode, brackets, esc, fontStyle, patterns, plus, rankEmblem, reducedMotion } from "../../lib/nikke.mjs";
 
 const SOFT = C.soft, ROW = C.panel2;
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
-async function gql(token, query, variables) {
-  const res = await fetchRetry("https://api.github.com/graphql", {
-    method: "POST",
-    headers: { Authorization: `bearer ${token}`, "Content-Type": "application/json", "User-Agent": "fayren-profile-cards" },
-    body: JSON.stringify({ query, variables }),
-  });
-  if (!res.ok) throw httpError(res, "GitHub GraphQL");
-  const json = await res.json().catch(() => ({}));
-  if (json.errors?.length) {
-    const t = json.errors.map((e) => e.type || e.message).join(", ").slice(0, 120);
-    if (json.errors.some((e) => e.type === "NOT_FOUND")) throw new Error("GitHub user not found (check the username)");
-    if (json.errors.some((e) => e.type === "RATE_LIMITED")) throw new Error("GitHub GraphQL rate limit reached");
-    throw new Error(`GitHub GraphQL error: ${t}`);
-  }
-  if (!json.data) throw new Error("GitHub GraphQL returned no data");
-  return json.data;
-}
-
-export async function fetchStats(user, token) {
-  const base = await gql(token, `query($login:String!, $prs:String!, $issues:String!) {
+// `snapshot` is the result of fetchContributions(): createdAt, the validated daily history and the last-year window.
+export async function fetchStats(user, token, snapshot) {
+  const REPOS = `nodes { stargazerCount languages(first:10, orderBy:{field:SIZE, direction:DESC}) { edges { size node { name color } } } } pageInfo { hasNextPage endCursor }`;
+  // "last year" is the window GitHub itself used for the profile graph, passed explicitly so the period is proven.
+  const base = await graphql(token, `query($login:String!, $prs:String!, $issues:String!, $from:DateTime!, $to:DateTime!) {
     user(login:$login) {
-      createdAt
-      repositories(ownerAffiliations:OWNER, isFork:false, privacy:PUBLIC, first:100) {
-        nodes { stargazerCount languages(first:10, orderBy:{field:SIZE, direction:DESC}) { edges { size node { name color } } } }
-      }
+      repositories(ownerAffiliations:OWNER, isFork:false, privacy:PUBLIC, first:100) { ${REPOS} }
       repositoriesContributedTo(first:1, privacy:PUBLIC, contributionTypes:[COMMIT, PULL_REQUEST, ISSUE, REPOSITORY]) { totalCount }
-      contributionsCollection { totalCommitContributions }
+      contributionsCollection(from:$from, to:$to) { totalCommitContributions }
     }
     prs: search(query:$prs, type:ISSUE, first:0) { issueCount }
     issues: search(query:$issues, type:ISSUE, first:0) { issueCount }
-  }`, { login: user, prs: `author:${user} type:pr is:public`, issues: `author:${user} type:issue is:public` });
+  }`, { login: user, prs: `author:${user} type:pr is:public`, issues: `author:${user} type:issue is:public`, from: snapshot.window.startedAt, to: snapshot.window.endedAt });
   const u = base.user;
+  if (!u) throw new Error("GitHub user not found (check the username)");
 
-  // The calendar API returns at most a year per call, so ask for every year since the account was made.
-  const firstYear = new Date(u.createdAt).getUTCFullYear();
-  const thisYear = new Date().getUTCFullYear();
-  const parts = [];
-  for (let y = firstYear; y <= thisYear; y++)
-    parts.push(`y${y}: contributionsCollection(from:"${y}-01-01T00:00:00Z", to:"${y}-12-31T23:59:59Z") { contributionCalendar { weeks { contributionDays { date contributionCount } } } }`);
-  const cal = await gql(token, `query($login:String!) { user(login:$login) { ${parts.join("\n")} } }`, { login: user });
-  const today = new Date().toISOString().slice(0, 10);
-  const days = Object.values(cal.user)
-    .flatMap((c) => c.contributionCalendar.weeks.flatMap((w) => w.contributionDays))
-    .filter((d) => d.date >= u.createdAt.slice(0, 10) && d.date <= today)
-    .sort((a, b) => a.date.localeCompare(b.date));
+  // Every public repository counts: follow the pages instead of silently stopping at 100.
+  const repos = [...u.repositories.nodes];
+  let page = u.repositories.pageInfo;
+  for (let i = 0; page?.hasNextPage; i++) {
+    if (i >= 9) throw new Error("more than 1000 public repositories: stars and languages would be incomplete");
+    const more = await graphql(token, `query($login:String!, $after:String!) { user(login:$login) { repositories(ownerAffiliations:OWNER, isFork:false, privacy:PUBLIC, first:100, after:$after) { ${REPOS} } } }`, { login: user, after: page.endCursor });
+    repos.push(...more.user.repositories.nodes);
+    page = more.user.repositories.pageInfo;
+  }
 
   const langs = {};
   let stars = 0;
-  for (const r of u.repositories.nodes) {
+  for (const r of repos) {
     stars += r.stargazerCount;
     for (const e of r.languages.edges) {
       langs[e.node.name] ??= { size: 0, color: e.node.color || C.muted };
@@ -69,16 +65,19 @@ export async function fetchStats(user, token) {
     .sort((a, b) => b.pct - a.pct)
     .slice(0, 8);
 
-  return {
-    createdAt: u.createdAt,
-    days,
+  const stats = {
+    createdAt: snapshot.createdAt,
+    days: snapshot.days,
     stars,
     languages,
-    commits: u.contributionsCollection.totalCommitContributions,
-    prs: base.prs.issueCount,
-    issues: base.issues.issueCount,
-    contributedTo: u.repositoriesContributedTo.totalCount,
+    commits: u.contributionsCollection?.totalCommitContributions,
+    prs: base.prs?.issueCount,
+    issues: base.issues?.issueCount,
+    contributedTo: u.repositoriesContributedTo?.totalCount,
   };
+  // A missing or malformed number is a failed fetch, never a card that says "undefined" or a made-up 0.
+  for (const k of ["stars", "commits", "prs", "issues", "contributedTo"]) if (!Number.isInteger(stats[k]) || stats[k] < 0) throw new Error(`GitHub returned no valid ${k} count`);
+  return stats;
 }
 
 // Achievement badges, earned from the last 365 days of contributions.
@@ -154,11 +153,11 @@ export async function renderCareerCard(stats, last365) {
     { label: "LONGEST STREAK", value: String(longest.len), unit: longest.len === 1 ? "DAY" : "DAYS", sub: range(longest.start, longest.end, true) },
   ];
   const rows = [
-    ["COMMITS", "LAST YEAR", stats.commits],
-    ["PULL REQUESTS", "", stats.prs],
-    ["ISSUES", "", stats.issues],
-    ["STARS EARNED", "", stats.stars],
-    ["CONTRIBUTED TO", "LAST YEAR", stats.contributedTo],
+    ["COMMITS", "LAST YEAR · PUBLIC + PRIVATE", stats.commits],
+    ["PULL REQUESTS", "ALL TIME · PUBLIC", stats.prs],
+    ["ISSUES", "ALL TIME · PUBLIC", stats.issues],
+    ["STARS EARNED", "PUBLIC REPOS", stats.stars],
+    ["CONTRIBUTED TO", "RECENT · PUBLIC", stats.contributedTo],
   ];
   const langs = stats.languages;
 
@@ -229,9 +228,9 @@ export async function renderCareerCard(stats, last365) {
     })
     .join("");
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Personnel record: ${total} total contributions since ${fmt(stats.createdAt.slice(0, 10), true)}, current streak ${current.len} days, longest streak ${longest.len} days. ${stats.commits} commits last year, ${stats.prs} pull requests, ${stats.issues} issues, ${stats.stars} stars. Top languages: ${esc(langs.map((l) => `${l.name} ${l.pct.toFixed(1)}%`).join(", "))}.">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Personnel record: ${total} total contributions (public and private counts) since ${fmt(stats.createdAt.slice(0, 10), true)}, current streak ${current.len} days, longest streak ${longest.len} days. ${stats.commits} commits last year (public and private). Public repositories only: ${stats.prs} pull requests, ${stats.issues} issues, ${stats.stars} stars, ${stats.contributedTo} repositories recently contributed to. Top languages of public repositories: ${esc(langs.map((l) => `${l.name} ${l.pct.toFixed(1)}%`).join(", "))}.">
 <title>Personnel record</title>
-<desc>GitHub career card: contribution calendar, streaks, commit, pull request, issue and star counts, top languages and achievement badges.</desc>
+<desc>GitHub career card: public and private contribution counts and streaks, a last-year commit count (public and private), public pull request, issue, star and contributed-to counts, top languages of public repositories and achievement badges.</desc>
 <style>${style}
 .rise{opacity:0;animation:rise .6s cubic-bezier(.2,.8,.2,1) forwards}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
@@ -250,7 +249,7 @@ ${reducedMotion(".rise,.fade,.badge{opacity:1}.bar{transform:none}")}
 <rect x="1" y="1" width="${W - 2}" height="${H - 2}" fill="url(#grid)"/>
 <rect x="48" y="50" width="6" height="40" fill="${C.red}"/>
 <text class="d" x="68" y="78" font-size="26" letter-spacing=".5" fill="${C.white}">PERSONNEL RECORD</text>
-<text class="h6" x="68" y="104" font-size="14" letter-spacing="4" fill="${C.muted}">COMBAT LOG // PUBLIC REPOS</text>
+<text class="h6" x="68" y="104" font-size="14" letter-spacing="4" fill="${C.muted}">COMBAT LOG // ACTIVITY: PUBLIC + PRIVATE // REPOS: PUBLIC</text>
 ${cer.map((c, i) => ceremonyBadge(c, 412 + i * 114, 42)).join("")}
 <line x1="48" x2="${W - 48}" y1="122" y2="122" stroke="${C.line}"/>
 <rect x="48" y="121" width="60" height="2" fill="${C.red}"/>
@@ -268,7 +267,7 @@ ${rowEls}
 <g class="rise" style="animation-delay:.5s">
   <path d="${cham(lx, py, lwR, ph, 16)}" fill="${C.panel}" stroke="${C.line}"/>
   <rect x="${lx}" y="${py + 16}" width="3" height="24" fill="${C.red}"/>
-  <text class="h7" x="${barX}" y="${py + 34}" font-size="13" letter-spacing="3" fill="${C.red}">// ARMAMENT // LANGUAGES</text>
+  <text class="h7" x="${barX}" y="${py + 34}" font-size="13" letter-spacing="3" fill="${C.red}">// ARMAMENT // LANGUAGES<tspan font-size="11" dx="12" letter-spacing="2" fill="${C.muted}">PUBLIC REPOS</tspan></text>
   <rect x="${barX}" y="${py + 54}" width="${barW}" height="10" fill="${C.line}"/>
   <g clip-path="url(#langBar)">${segs}</g>
 </g>

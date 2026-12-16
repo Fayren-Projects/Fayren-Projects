@@ -6,7 +6,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { deflateSync } from "node:zlib";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -39,6 +39,16 @@ const files = walk(ROOT);
 const ext = (e) => files.filter((f) => f.endsWith(e));
 
 const temps = [];
+
+// ---------- no network ----------
+// No test may reach an outside service. The real fetch is replaced here, and in every child process through NODE_OPTIONS,
+// by a stub that records the attempt and fails at once. A test that needs an answer installs its own stub (withFetch, or a
+// driver script inside the child process). The last check of the run fails if any attempt was recorded.
+const NET_DIR = mkdtempSync(join(tmpdir(), "fayren-net-")), NET_LOG = join(NET_DIR, "attempts.log");
+temps.push(NET_DIR);
+const NET_STUB = `import{writeFileSync as w}from"node:fs";globalThis.fetch=async(u)=>{w(${JSON.stringify(NET_LOG)},String(u?.url??u).replace(/[?#].*/,"")+"\\n",{flag:"a"});throw new TypeError("fetch failed: the tests may not use the network")};`;
+globalThis.fetch = async (u) => { writeFileSync(NET_LOG, `${String(u?.url ?? u).replace(/[?#].*/, "")}\n`, { flag: "a" }); throw new TypeError("fetch failed: the tests may not use the network"); };
+process.env.NODE_OPTIONS = [process.env.NODE_OPTIONS, `--import=data:text/javascript,${encodeURIComponent(NET_STUB)}`].filter(Boolean).join(" ");
 // keepUsername: false (default) puts the placeholder back in the copy, so the tests below that describe the
 // "no username known yet" behaviour (fallback cards) and the ones that inject their own PROFILE_USER stay valid.
 function copyRepo(keepUsername = false) {
@@ -54,7 +64,7 @@ function copyRepo(keepUsername = false) {
 }
 function cleanEnv(extra = {}) {
   const env = { ...process.env, ...extra };
-  for (const k of ["PROFILE_USER", "GITHUB_REPOSITORY_OWNER", "GITHUB_STEP_SUMMARY", "SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET", "SPOTIFY_REFRESH_TOKEN", "GITHUB_TOKEN"]) if (!(k in extra)) delete env[k];
+  for (const k of ["PROFILE_USER", "GITHUB_REPOSITORY_OWNER", "GITHUB_STEP_SUMMARY", "SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET", "SPOTIFY_REFRESH_TOKEN", "GITHUB_TOKEN", "CONTRIBUTIONS_TOKEN"]) if (!(k in extra)) delete env[k];
   return env;
 }
 function run(cwd, script, args = [], env = {}) {
@@ -220,7 +230,7 @@ await check("08 workflow YAML syntax and safety", () => {
   for (const need of ["workflow_dispatch", "permissions:", "contents: write", "concurrency:", "node-version: 22", "cron:"]) assert(src.includes(need), `missing ${need}`);
   assert(!/pull_request_target/.test(src), "uses pull_request_target");
   assert(!/permissions:\s*write-all/.test(src), "write-all permissions");
-  assert(!/secrets\.[A-Z_]+/.test(src.replace(/secrets\.(GITHUB_TOKEN|SPOTIFY_CLIENT_ID|SPOTIFY_CLIENT_SECRET|SPOTIFY_REFRESH_TOKEN)/g, "")), "unexpected secret name");
+  assert(!/secrets\.[A-Z_]+/.test(src.replace(/secrets\.(GITHUB_TOKEN|CONTRIBUTIONS_TOKEN|SPOTIFY_CLIENT_ID|SPOTIFY_CLIENT_SECRET|SPOTIFY_REFRESH_TOKEN)/g, "")), "unexpected secret name");
   for (const m of src.matchAll(/node\s+([\w./-]+\.mjs)/g)) assert(existsSync(join(ROOT, m[1])), `workflow runs missing script ${m[1]}`);
   const py = spawnSync("python3", ["-c", "import sys,yaml;d=yaml.safe_load(open(sys.argv[1]));assert 'jobs' in d;print('ok')", f], { encoding: "utf8" });
   if (py.status === 0) return "parsed with PyYAML + structural checks";
@@ -340,7 +350,7 @@ await check("15 Spotify panel is shown by default; without secrets it is a 'not 
   assert(build(T).code === 0, "build failed with Spotify disabled");
   assert(!/spotify/i.test(readFileSync(join(T, "README.md"), "utf8").replace(/Spotify is a trademark of Spotify AB/, "")), "README mentions Spotify while it is disabled");
   rmSync(out, { recursive: true, force: true });
-  r = run(T, ".github/scripts/generate-cards.mjs", ["--out", out], { GITHUB_REPOSITORY_OWNER: "octo-cat" });
+  r = run(T, ".github/scripts/generate-cards.mjs", ["--out", out, "--only", "spotify"], { GITHUB_REPOSITORY_OWNER: "octo-cat" });
   assert(r.code === 0 && /spotify\s+disabled/.test(r.out), "disabled Spotify not reported");
   assert(!existsSync(join(out, "spotify.svg")), "spotify.svg written while disabled");
   return "enabled without secrets: visible 'not configured' card, exit 0; enabled:false still removes it";
@@ -377,13 +387,14 @@ await check("16 live-card renderers produce valid SVG from synthetic data", asyn
 
 // =====================================================================================
 // 17  fallbacks: rate limits, 404, network errors, stale reuse
-await check("17 cards degrade gracefully: rate limit, unknown user, network error, previous-card reuse", async () => {
+await check("17 cards degrade gracefully: rate limit, unknown user, bad response, network error, previous-card reuse", async () => {
   const { generateCards } = await import("../.github/scripts/generate-cards.mjs");
   const base = prof.resolveProfile({ env: {}, cfg: { ...cfgModule.default, profile: { ...cfgModule.default.profile, githubUsername: "octo-cat" } } });
   const realFetch = globalThis.fetch;
   const dir = mkdtempSync(join(tmpdir(), "fayren-cards-")); temps.push(dir);
   const logs = [];
-  const go = (stub, extra = {}) => { globalThis.fetch = stub; return generateCards({ out: join(dir, "o"), only: ["rank", "views"], profile: base, env: {}, log: (l) => logs.push(l), ...extra }); };
+  const env = { CONTRIBUTIONS_TOKEN: "tok-AAAA1111BBBB2222" };
+  const go = (stub, extra = {}) => { globalThis.fetch = stub; return generateCards({ out: join(dir, "o"), only: ["rank", "views"], profile: base, env, log: (l) => logs.push(l), ...extra }); };
   try {
     const rate = await go(async () => new Response("", { status: 403, headers: { "x-ratelimit-remaining": "0" } }));
     assert(rate.every((r) => r.status === "failed" && /rate limit/i.test(r.detail)), `rate limit: ${JSON.stringify(rate)}`);
@@ -391,10 +402,11 @@ await check("17 cards degrade gracefully: rate limit, unknown user, network erro
     const nf = await go(async () => new Response("", { status: 404 }));
     assert(nf.every((r) => r.status === "failed" && /not found/i.test(r.detail)), "404 not reported as unknown user");
     const html = await go(async () => new Response("<html>layout changed</html>", { status: 200 }));
-    assert(html.every((r) => r.status === "failed"), "unparseable page not treated as failure");
-    // previous card reuse
+    assert(html.every((r) => r.status === "failed"), "unparseable response not treated as failure");
+    // previous card reuse: only while the data is younger than 12 hours (details: test 49)
     const prev = join(dir, "prev"); mkdirSync(prev);
     writeFileSync(join(prev, "rank.svg"), '<svg xmlns="http://www.w3.org/2000/svg"><title>old</title></svg>');
+    writeFileSync(join(prev, "status.json"), JSON.stringify({ schema: 1, cards: { rank: { status: "fresh", lastFreshAt: new Date(Date.now() - 3600e3).toISOString() } } }));
     const stale = await go(async () => new Response("", { status: 403, headers: { "x-ratelimit-remaining": "0" } }), { prev });
     assert(stale.find((r) => r.id === "rank").status === "stale", "previous rank card not reused");
     assert(stale.find((r) => r.id === "views").status === "failed", "missing previous card should give a status card");
@@ -405,8 +417,9 @@ await check("17 cards degrade gracefully: rate limit, unknown user, network erro
     assert(net[0].status === "failed" && /network error/.test(net[0].detail), "network error not handled");
     // no secret/URL leakage in messages
     assert(!logs.some((l) => /https?:\/\//.test(l)), "log lines contain URLs");
+    assert(!logs.some((l) => l.includes(env.CONTRIBUTIONS_TOKEN)), "log lines contain the token");
   } finally { globalThis.fetch = realFetch; }
-  return "rate limit, 404, bad page, network error all end in a status card or the previous card (exit stays 0)";
+  return "rate limit, 404, bad response, network error all end in a status card or the previous card (younger than 12 h)";
 });
 
 await check("18 Spotify error handling: expired refresh token and API failure", async () => {
@@ -770,7 +783,7 @@ await check("35 Spotify goes live once the three secrets exist (stubbed Spotify 
       return new Response("", { status: 404 });
     };
     const res = await generateCards({ out: join(dir, "o"), only: ["spotify"], profile: base, env, log: (l) => logs.push(l) });
-    assert(res[0].status === "ok", `expected ok, got ${JSON.stringify(res)}`);
+    assert(res[0].status === "fresh", `expected fresh, got ${JSON.stringify(res)}`);
     const svg = readFileSync(join(dir, "o", "spotify.svg"), "utf8");
     assert(svg.includes("Midnight Sortie") && svg.includes("Test Artist") && !svg.includes("NOT CONFIGURED"), "live card does not show the track data");
     assert(!xmlProblems(svg).length, "live card is not valid SVG");
@@ -844,12 +857,13 @@ await check("39 workflow: validates, draws live cards, publishes only the output
   assert(d.permissions.contents === "write" && Object.keys(d.permissions).length === 1, "permissions: only contents: write (for the output branch) expected");
   assert(d.concurrency && d.concurrency["cancel-in-progress"] === false, "concurrency changed");
   const names = steps.map((s) => s.name || s.uses);
-  for (const need of ["Validate configuration", "Generate live cards", "Publish to the output branch"]) assert(names.includes(need), `missing step: ${need}`);
+  for (const need of ["Validate configuration", "Generate live cards", "Verify generated cards", "Publish to the output branch"]) assert(names.includes(need), `missing step: ${need}`);
   const pub = steps.find((s) => s.name === "Publish to the output branch");
   assert(/^crazy-max\/ghaction-github-pages@/.test(pub.uses) && pub.with.target_branch === "output" && pub.with.build_dir === "dist", "publish step must send dist/ to the output branch");
   assert(names.indexOf("Generate live cards") < names.indexOf("Publish to the output branch"), "cards must be generated before publishing");
   const gen = steps.find((s) => s.name === "Generate live cards");
-  for (const k of ["SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET", "SPOTIFY_REFRESH_TOKEN", "GITHUB_TOKEN"]) assert(k in gen.env, `${k} not passed to the card step (Spotify/Visitors updates)`);
+  for (const k of ["SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET", "SPOTIFY_REFRESH_TOKEN", "CONTRIBUTIONS_TOKEN"]) assert(k in gen.env, `${k} not passed to the card step`);
+  assert(!("GITHUB_TOKEN" in gen.env), "the card step must not receive the built-in GITHUB_TOKEN");
   assert(/--prev previous/.test(gen.run) && steps.some((s) => s.with && s.with.ref === "output"), "previous-card reuse (output branch) missing");
   // the read-only freshness check must work in a scratch copy and never fail the run
   const chk = steps.find((s) => /out of date|were built/.test(s.name || ""));
@@ -917,6 +931,716 @@ await check("43 README starts HERO -> DIVIDER -> CAPABILITIES with the same bloc
   assert(!/style=|margin|<br|&nbsp;|spacer/i.test(blocks.slice(0, 5).join("\n")), "extra spacing markup around hero/divider/capabilities");
   assert(!/social|views\.svg|visitor|Visitors|INSTAGRAM|TIKTOK|DISCORD/i.test(md.replace(/alt="[^"]*"/g, "")), "README still has Social Links or Visitors");
   return "div > hero > divider > capabilities > divider > arsenal > divider > mission log; no Social row, no Visitors";
+});
+
+// =====================================================================================
+// 44-53  contributions: one shared GraphQL source (public + private counts, aggregate only), validation, 12-hour stale limit, publish gate
+const DAYMS = 864e5, isoDay = (t) => new Date(t).toISOString().slice(0, 10);
+const NOW = new Date("2026-12-14T00:30:00.000Z"), TODAY = "2026-12-14", ROLL_FROM = "2025-12-14";
+const LEVEL_NAMES = ["FIRST_QUARTILE", "SECOND_QUARTILE", "THIRD_QUARTILE", "FOURTH_QUARTILE"];
+const ord = (date) => Math.round(Date.parse(`${date}T00:00:00Z`) / DAYMS);
+const defaultPub = (d) => (ord(d) % 11 === 0 ? 2 : ord(d) % 29 === 0 ? 5 : 0);
+const defaultPriv = (d) => (ord(d) % 13 === 0 ? 3 : 0);
+// A GitHub-shaped contribution calendar for [from, to]: Sunday-aligned weeks, cells outside the range carry outside(date).
+function calendar(from, to, countOf, outside = () => 0, partial = false) {
+  const s = new Date(`${from}T00:00:00Z`), e = new Date(`${to}T00:00:00Z`);
+  const raw = [];
+  // partial: GitHub-style cut ends (the first week starts on `from`, the last one stops on `to`) instead of whole Sunday..Saturday weeks
+  for (let t = partial ? +s : +s - s.getUTCDay() * DAYMS; t <= (partial ? +e : +e + (6 - e.getUTCDay()) * DAYMS); t += DAYMS) {
+    const date = isoDay(t), inR = date >= from && date <= to;
+    raw.push({ date, weekday: new Date(t).getUTCDay(), n: inR ? countOf(date) : outside(date), inR });
+  }
+  const max = Math.max(1, ...raw.map((d) => d.n));
+  const weeks = [];
+  raw.forEach((d, i) => {
+    if (i === 0 || d.weekday === 0) weeks.push({ contributionDays: [] });
+    weeks.at(-1).contributionDays.push({ date: d.date, weekday: d.weekday, contributionCount: d.n, contributionLevel: d.n === 0 ? "NONE" : LEVEL_NAMES[Math.min(3, Math.ceil((4 * d.n) / max) - 1)] });
+  });
+  return { totalContributions: raw.filter((d) => d.inR).reduce((a, d) => a + d.n, 0), weeks };
+}
+// Stubbed api.github.com/graphql for one account. Records every request.
+function githubWorld(opts = {}) {
+  const w = { login: "octo-cat", viewer: "octo-cat", created: "2025-03-02T10:00:00Z", visiblePrivate: true, leak: false, outside: () => 0, pub: defaultPub, priv: defaultPriv, tamper: null, fail: null, scopes: "read:user", rollFrom: ROLL_FROM, now: NOW, partial: false, repoPages: 1, calls: [], bodies: [], headers: [], restHeaders: [], ...opts };
+  w.today = w.now.toISOString().slice(0, 10);
+  const count = (d) => (d < w.created.slice(0, 10) || d > w.today ? 0 : w.pub(d) + (w.visiblePrivate ? w.priv(d) : 0));
+  w.count = count;
+  const sumOver = (from, to) => { let n = 0; for (let t = ord(from); t <= ord(to); t++) n += count(isoDay(t * DAYMS)); return n; };
+  w.expectedRolling = sumOver(w.rollFrom, w.today);
+  w.expectedAll = sumOver(w.created.slice(0, 10), w.today);
+  w.expectedActiveRolling = (() => { let n = 0; for (let t = ord(w.rollFrom); t <= ord(w.today); t++) if (count(isoDay(t * DAYMS))) n++; return n; })();
+  const decorate = (cal) => {
+    if (w.leak) for (const wk of cal.weeks) for (const d of wk.contributionDays) { d.repository = { nameWithOwner: "octo-cat/SECRET-PRIVATE-REPO", url: "https://github.com/octo-cat/SECRET-PRIVATE-REPO" }; d.message = "SECRET commit message"; }
+    return cal;
+  };
+  w.fetch = async (url, init = {}) => {
+    const u = String(url);
+    w.calls.push(u);
+    if (w.fail) { const r = w.fail(u, init); if (r) return r; }
+    if (u === "https://api.github.com/user") {
+      w.restHeaders.push(init.headers);
+      const h = { "content-type": "application/json" };
+      if (w.scopes !== null) h["x-oauth-scopes"] = w.scopes;
+      return new Response(JSON.stringify({ login: w.viewer, id: 1, email: "private@example.invalid" }), { status: 200, headers: h });
+    }
+    if (!u.endsWith("/graphql")) return new Response("", { status: 404 });
+    const body = JSON.parse(init.body), q = body.query;
+    w.bodies.push(body); w.headers.push(init.headers);
+    let data;
+    const repo = (n) => ({ stargazerCount: n, languages: { edges: [{ size: 100, node: { name: "JavaScript", color: "#f1e05a" } }] } });
+    if (q.includes("repositoriesContributedTo")) {
+      data = { user: { repositories: { nodes: [repo(2)], pageInfo: { hasNextPage: w.repoPages > 1, endCursor: "c1" } }, repositoriesContributedTo: { totalCount: 1 }, contributionsCollection: { totalCommitContributions: 3 } }, prs: { issueCount: 1 }, issues: { issueCount: 0 } };
+    } else if (q.includes("$after")) {
+      const page = Number(body.variables.after.slice(1)) + 1;
+      data = { user: { repositories: { nodes: [repo(10)], pageInfo: { hasNextPage: page < w.repoPages, endCursor: `c${page}` } } } };
+    } else if (q.includes("viewer")) {
+      data = { viewer: { login: w.viewer }, user: { createdAt: w.created, contributionsCollection: { startedAt: `${w.rollFrom}T00:30:00Z`, endedAt: w.now.toISOString(), contributionCalendar: decorate(calendar(w.rollFrom, w.today, count, w.outside, w.partial)) } } };
+    } else {
+      const user = {};
+      for (const m of q.matchAll(/y(\d{4}): contributionsCollection\(from:"([^"]+)", to:"([^"]+)"\)/g)) user[`y${m[1]}`] = { startedAt: m[2], endedAt: m[3], contributionCalendar: decorate(calendar(m[2].slice(0, 10), m[3].slice(0, 10), count, w.outside, w.partial)) };
+      data = { user };
+    }
+    if (w.tamper) data = w.tamper(q, data) ?? data;
+    return new Response(JSON.stringify({ data }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  return w;
+}
+const TOKEN = "ghp" + "_TESTTOKEN0123456789abcdefghijklm";
+const PAT = "github" + "_pat_" + "A".repeat(40);
+const octoProfile = () => prof.resolveProfile({ env: {}, cfg: { ...cfgModule.default, profile: { ...cfgModule.default.profile, githubUsername: "octo-cat" } } });
+async function withFetch(fn, impl, body) {
+  const real = globalThis.fetch;
+  globalThis.fetch = impl;
+  try { return await body(); } finally { globalThis.fetch = real; }
+}
+const tmpDir = (p) => { const d = mkdtempSync(join(tmpdir(), p)); temps.push(d); return d; };
+const hitsOfSvg = (svg) => svg.match(/>([\d,]+)<\/text><text class="h6"[^>]*>HITS</)?.[1];
+const statOfSvg = (svg, k) => svg.match(new RegExp(`>([\\d,]+)</text><text class="h6"[^>]*>${k}<`))?.[1];
+const rejects = async (fn, re, msg) => { let e = null; try { await fn(); } catch (x) { e = x; } assert(e, `${msg}: nothing was rejected`); assert(re.test(e.message), `${msg}: unexpected message "${e.message}"`); return e; };
+
+await check("44 one shared source: rank, career and range read the same GraphQL snapshot (2 calendar queries, no HTML page), and show the same number", async () => {
+  const { generateCards } = await import("../.github/scripts/generate-cards.mjs");
+  const w = githubWorld(), dir = tmpDir("fayren-shared-");
+  const res = await withFetch(null, w.fetch, () => generateCards({ out: join(dir, "o"), only: ["rank", "career", "range"], profile: octoProfile(), env: { CONTRIBUTIONS_TOKEN: TOKEN }, log: () => {}, now: NOW }));
+  assert(res.every((r) => r.status === "fresh" && !r.blocking), `statuses: ${JSON.stringify(res.map((r) => r.status))}`);
+  assert(!w.calls.some((u) => /github\.com\/users\//.test(u) || /contributions$/.test(u)), "a contributions HTML page was fetched");
+  const cal = w.bodies.filter((b) => b.query.includes("viewer")).length, yrs = w.bodies.filter((b) => /y2025:/.test(b.query)).length;
+  assert(cal === 1 && yrs === 1, `calendar queries: ${cal} last-year, ${yrs} yearly (expected 1 and 1)`);
+  assert(w.calls.length === 4 && w.calls[0] === "https://api.github.com/user", `${w.calls.length} requests, expected 4 (token check, calendar, history, repository stats)`);
+  const E = w.expectedRolling;
+  assert(E > 0, "fixture has no contributions");
+  const rank = readFileSync(join(dir, "o", "rank.svg"), "utf8"), range = readFileSync(join(dir, "o", "range.svg"), "utf8"), career = readFileSync(join(dir, "o", "career.svg"), "utf8");
+  assert(rank.includes(`>${E.toLocaleString("en-US")} CONTRIBUTIONS<`), "rank total differs from the snapshot");
+  assert(hitsOfSvg(range) === E.toLocaleString("en-US"), `range HITS ${hitsOfSvg(range)} != ${E}`);
+  assert(statOfSvg(range, "TARGETS") === String(w.expectedActiveRolling), `range TARGETS ${statOfSvg(range, "TARGETS")} != ${w.expectedActiveRolling}`);
+  assert(career.includes(`${w.expectedAll} total contributions (public and private counts) since`), `career total is not ${w.expectedAll}`);
+  return `rank, range and career all drawn from one snapshot: ${E} in the last year, ${w.expectedAll} since the account was created`;
+});
+
+await check("45 public and private contributions are both counted, exactly once (boundary cells and overlapping years cannot double count)", async () => {
+  const { fetchContributions } = await import("../lib/contributions.mjs");
+  const get = (w) => withFetch(null, w.fetch, () => fetchContributions({ user: "octo-cat", token: TOKEN, now: NOW }));
+  const both = githubWorld(), pubOnly = githubWorld({ visiblePrivate: false }), privOnly = githubWorld({ pub: () => 0 });
+  const a = await get(both), b = await get(pubOnly), c = await get(privOnly);
+  assert(a.rolling.total === both.expectedRolling && a.total === both.expectedAll, `public+private: ${a.rolling.total}/${a.total} != ${both.expectedRolling}/${both.expectedAll}`);
+  assert(b.rolling.total < a.rolling.total && c.rolling.total < a.rolling.total && b.rolling.total + c.rolling.total === a.rolling.total, "public and private parts do not add up to the total");
+  assert(a.rolling.total === a.rolling.cells.reduce((n, x) => n + x.count, 0), "last-year total differs from its own days");
+  // GitHub-style boundary weeks that carry REAL counts for the neighbouring year: still no double counting
+  const leaky = githubWorld({ outside: (d) => (d < "2025-03-02" ? 0 : defaultPub(d) + defaultPriv(d)) });
+  const d = await get(leaky);
+  assert(d.total === leaky.expectedAll && d.rolling.total === leaky.expectedRolling, `boundary cells changed the totals: ${d.total} vs ${leaky.expectedAll}`);
+  const dates = d.days.map((x) => x.date);
+  assert(new Set(dates).size === dates.length && dates.every((x, i) => !i || x > dates[i - 1]), "days are not unique and ordered");
+  assert(dates[0] === "2025-01-01" && dates.at(-1) === TODAY, `history runs ${dates[0]}..${dates.at(-1)}`);
+  return `${a.rolling.total} = ${b.rolling.total} public + ${c.rolling.total} private; boundary cells with real counts: still ${d.total}`;
+});
+
+await check("46 empty data is valid zero, a structurally empty response is rejected (never turned into 0)", async () => {
+  const { fetchContributions } = await import("../lib/contributions.mjs");
+  const { generateCards } = await import("../.github/scripts/generate-cards.mjs");
+  const none = githubWorld({ pub: () => 0, priv: () => 0 }), dir = tmpDir("fayren-empty-");
+  const snap = await withFetch(null, none.fetch, () => fetchContributions({ user: "octo-cat", token: TOKEN, now: NOW }));
+  assert(snap.rolling.total === 0 && snap.total === 0 && snap.rolling.activeDays === 0 && snap.rolling.cells.every((c) => c.level === 0), "an empty profile must be a valid all-zero snapshot");
+  const res = await withFetch(null, none.fetch, () => generateCards({ out: join(dir, "o"), only: ["rank", "career", "range"], profile: octoProfile(), env: { CONTRIBUTIONS_TOKEN: TOKEN }, log: () => {}, now: NOW }));
+  assert(res.every((r) => r.status === "fresh"), `empty profile cards: ${res.map((r) => r.status)}`);
+  assert(hitsOfSvg(readFileSync(join(dir, "o", "range.svg"), "utf8")) === "0", "range does not show 0 for an empty profile");
+  const emptyResponse = githubWorld({ tamper: (q, data) => (q.includes("viewer") ? { ...data, user: { ...data.user, contributionsCollection: { contributionCalendar: { totalContributions: 0, weeks: [] } } } } : data) });
+  await rejects(() => withFetch(null, emptyResponse.fetch, () => fetchContributions({ user: "octo-cat", token: TOKEN, now: NOW })), /missing or empty/, "empty calendar");
+  const nullCal = githubWorld({ tamper: (q, data) => (q.includes("viewer") ? { ...data, user: { ...data.user, contributionsCollection: null } } : data) });
+  await rejects(() => withFetch(null, nullCal.fetch, () => fetchContributions({ user: "octo-cat", token: TOKEN, now: NOW })), /missing or empty/, "null calendar");
+  return "a profile with no contributions renders 0; an empty or null calendar is a rejected response, not a zero";
+});
+
+await check("47 duplicates and inconsistent data are rejected before anything is drawn", async () => {
+  const { fetchContributions } = await import("../lib/contributions.mjs");
+  const go = (opts) => { const w = githubWorld(opts); return () => withFetch(null, w.fetch, () => fetchContributions({ user: "octo-cat", token: TOKEN, now: NOW })); };
+  const edit = (pick, fn) => (q, data) => { const cal = pick(q, data); if (cal) fn(cal); return data; };
+  const roll = (q, data) => (q.includes("viewer") ? data.user.contributionsCollection.contributionCalendar : null);
+  const y26 = (q, data) => data.user?.y2026?.contributionCalendar ?? null;
+  await rejects(go({ tamper: edit(roll, (c) => c.weeks[3].contributionDays.push({ ...c.weeks[3].contributionDays[0] })) }), /same date appears twice/, "duplicate date");
+  await rejects(go({ tamper: edit(y26, (c) => { c.weeks = c.weeks.slice(0, -3); }) }), /last day of the window .* is missing/, "truncated year");
+  await rejects(go({ tamper: edit(y26, (c) => { c.totalContributions += 4; }) }), /do not add up/, "inflated total");
+  await rejects(go({ tamper: edit(roll, (c) => { const d = c.weeks.slice(1).flatMap((x) => x.contributionDays).find((x) => x.contributionCount > 0); d.contributionCount += 1; c.totalContributions += 1; }) }), /differ between/, "calendars disagree on a day");
+  await rejects(go({ tamper: edit(roll, (c) => { const d = c.weeks[10].contributionDays.find((x) => x.contributionCount === 0); d.contributionLevel = "FOURTH_QUARTILE"; }) }), /level disagrees/, "level without count");
+  await rejects(go({ tamper: edit(roll, (c) => { c.weeks[5].contributionDays[1].contributionCount = -2; }) }), /invalid daily count/, "negative count");
+  await rejects(go({ tamper: edit(roll, (c) => { c.weeks[5].contributionDays[1].date = "2026-02-31"; }) }), /invalid date/, "impossible date");
+  await rejects(go({ tamper: edit(y26, (c) => { c.weeks[2].contributionDays[0].weekday = 3; }) }), /weekday does not match/, "wrong weekday");
+  await rejects(go({ viewer: "someone-else" }), /different account/, "token of another account");
+  const none = githubWorld();
+  await rejects(() => withFetch(null, none.fetch, () => fetchContributions({ user: "octo-cat", token: "  ", now: NOW })), /CONTRIBUTIONS_TOKEN is not set/, "missing token");
+  assert(none.calls.length === 0, "a request was made without a token");
+  return "duplicate dates, truncated/inflated totals, disagreeing calendars, bad level/count/date/weekday, a foreign token and a missing token are all rejected";
+});
+
+await check("48 privacy: only counts are requested; private repository details can never reach the SVGs, status.json, the log or the README", async () => {
+  const { generateCards } = await import("../.github/scripts/generate-cards.mjs");
+  const w = githubWorld({ leak: true, visiblePrivate: true }), dir = tmpDir("fayren-privacy-"), logs = [];
+  const res = await withFetch(null, w.fetch, () => generateCards({ out: join(dir, "o"), only: ["rank", "career", "range"], profile: octoProfile(), env: { CONTRIBUTIONS_TOKEN: TOKEN }, log: (l) => logs.push(l), now: NOW }));
+  assert(res.every((r) => r.status === "fresh"), "cards not drawn");
+  for (const b of w.bodies) {
+    const q = b.query;
+    for (const bad of ["nameWithOwner", "commitContributionsByRepository", "pullRequestContributions", "issueContributions", "repositoryContributions", "restrictedContributionsCount", "commitCount", "message", "url", "isPrivate", "owner", "privacy:PRIVATE"]) assert(!new RegExp(`\\b${bad}\\b`).test(q.replace(/privacy:PUBLIC/g, "")), `a query asks for "${bad}"`);
+    assert(!JSON.stringify(b).includes(TOKEN), "the token travels in a request body");
+  }
+  assert(w.headers.every((h) => h.Authorization === `bearer ${TOKEN}`), "the token is not sent as the Authorization header");
+  assert(!w.calls.some((u) => u !== "https://api.github.com/graphql" && u !== "https://api.github.com/user"), "a request went somewhere else than the GraphQL endpoint or the token check");
+  assert(w.restHeaders.length === 1 && w.restHeaders.every((h) => h.Authorization === `bearer ${TOKEN}`), "the token check must send the token only as the Authorization header");
+  const stats = w.bodies.find((b) => b.query.includes("repositoriesContributedTo"));
+  assert(/privacy:PUBLIC/.test(stats.query) && /is:public/.test(stats.variables.prs) && /is:public/.test(stats.variables.issues), "repository statistics must stay public-only");
+  const all = readdirSync(join(dir, "o")).map((f) => readFileSync(join(dir, "o", f), "utf8")).join("\n") + logs.join("\n");
+  for (const secret of ["SECRET-PRIVATE-REPO", "SECRET commit message", TOKEN, "TESTTOKEN"]) assert(!all.includes(secret), `"${secret}" reached an output file or the log`);
+  assert(!/github\.com\/octo-cat\//.test(all.replace(/raw\.githubusercontent\.com\/octo-cat\/octo-cat\/output/g, "")), "a repository URL reached an output file");
+  const st = JSON.parse(readFileSync(join(dir, "o", "status.json"), "utf8"));
+  assert(Object.keys(st).sort().join() === "cards,generatedAt,schema,source,staleLimitHours", "status.json has unexpected fields");
+  assert(JSON.stringify(st.source) === JSON.stringify({ accountVerified: true, tokenScopeVerified: true, window: { from: ROLL_FROM, to: TODAY }, history: { from: "2025-01-01", to: TODAY } }), `status.json source: ${JSON.stringify(st.source)}`);
+  // the shipped sources never print the token and never request private details
+  const src = [".github/scripts/generate-cards.mjs", "lib/contributions.mjs", ".github/scripts/career-card.mjs", "tools/verify-dist.mjs"].map((f) => [f, readFileSync(join(ROOT, f), "utf8").split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n")]);
+  for (const [f, s] of src) assert(!/console\.\w+\([^)]*(TOKEN|token|secret)/.test(s), `${f} prints a token variable`);
+  return "queries ask for dates, weekdays, counts and levels only; planted repo names, URLs, messages and the token never appear in any output or log";
+});
+
+await check("49 API failures: 12-hour stale limit, status.json states, never a zero, blocking failures exit 1", async () => {
+  const { generateCards, blockingFailures } = await import("../.github/scripts/generate-cards.mjs");
+  const only = ["rank", "career", "range"], profile = octoProfile(), env = { CONTRIBUTIONS_TOKEN: TOKEN };
+  const good = githubWorld(), base = tmpDir("fayren-stale-");
+  const run = (w, out, extra = {}) => withFetch(null, w.fetch, () => generateCards({ out: join(base, out), only, profile, env, log: () => {}, now: NOW, ...extra }));
+  // 1. a good run, then identical data -> unchanged, changed data -> fresh
+  const first = await run(good, "a");
+  assert(first.every((r) => r.status === "fresh") && JSON.parse(readFileSync(join(base, "a", "status.json"), "utf8")).cards.rank.lastFreshAt === NOW.toISOString(), "first run not fresh");
+  const second = await run(good, "b", { prev: join(base, "a") });
+  assert(second.every((r) => r.status === "unchanged"), `second run: ${second.map((r) => r.status)}`);
+  const more = githubWorld({ pub: (d) => defaultPub(d) + (d === "2026-12-10" ? 4 : 0) });
+  const third = await run(more, "c", { prev: join(base, "b") });
+  assert(third.find((r) => r.id === "rank").status === "fresh" && third.find((r) => r.id === "range").status === "fresh", "changed data not reported as fresh");
+  // 2. failure kinds; the previous publication is `a`, 1 hour old
+  const hoursAgo = (h) => new Date(NOW.getTime() - h * 3600e3);
+  const publication = (name, lastFresh) => { const d = join(base, name); mkdirSync(d); for (const f of ["rank.svg", "career.svg", "range.svg"]) writeFileSync(join(d, f), readFileSync(join(base, "a", f))); if (lastFresh) writeFileSync(join(d, "status.json"), JSON.stringify({ schema: 1, cards: Object.fromEntries(only.map((id) => [id, { status: "fresh", lastFreshAt: lastFresh.toISOString() }])) })); return d; };
+  const kinds = {
+    "401 bad token": () => new Response("{}", { status: 401 }),
+    "rate limit": () => new Response("{}", { status: 403, headers: { "x-ratelimit-remaining": "0" } }),
+    "GraphQL error": () => new Response(JSON.stringify({ errors: [{ type: "FORBIDDEN", message: "Resource not accessible" }] }), { status: 200 }),
+    "no data": () => new Response("{}", { status: 200 }),
+    "HTML instead of JSON": () => new Response("<html>blocked</html>", { status: 200 }),
+    "server error": () => new Response("", { status: 502, headers: { "retry-after": "0" } }),
+  };
+  const prevA = join(base, "a"), keepGood = readFileSync(join(prevA, "range.svg"), "utf8");
+  for (const [name, mk] of Object.entries(kinds)) {
+    const w = githubWorld({ fail: (u) => (u.endsWith("/graphql") ? mk() : null) });
+    const young = publication(`young-${name.replace(/\W/g, "")}`, hoursAgo(11.9));
+    const r = await run(w, `f-${name.replace(/\W/g, "")}`, { prev: young });
+    assert(r.every((x) => x.status === "stale" && !x.blocking), `${name}, data 11.9 h old: ${r.map((x) => x.status)}`);
+    assert(readFileSync(join(base, `f-${name.replace(/\W/g, "")}`, "range.svg"), "utf8") === keepGood, `${name}: the previous card was not kept byte for byte (a failure must never become a zero)`);
+    assert(!/>0<\/text><text class="h6"[^>]*>HITS/.test(readFileSync(join(base, `f-${name.replace(/\W/g, "")}`, "range.svg"), "utf8")), `${name}: HITS 0 shown`);
+  }
+  const w = githubWorld({ fail: (u) => (u.endsWith("/graphql") ? kinds["401 bad token"]() : null) });
+  const old = await run(w, "old", { prev: publication("p-old", hoursAgo(12.1)) });
+  assert(old.every((x) => x.status === "failed" && x.blocking) && blockingFailures(old).length === 3, `12.1 h old: ${old.map((x) => x.status)}`);
+  assert(/over the 12 h limit/.test(old[0].detail), "the limit is not explained");
+  assert(readFileSync(join(base, "old", "range.svg"), "utf8").includes("<!--fayren:status-->"), "an expired card was kept instead of a status card");
+  const noStatus = await run(w, "nostatus", { prev: publication("p-nostatus", null) });
+  assert(noStatus.every((x) => x.status === "failed" && x.blocking) && /unknown age/.test(noStatus[0].detail), "a previous card of unknown age must not be kept");
+  const future = await run(w, "future", { prev: publication("p-future", new Date(NOW.getTime() + 3 * 3600e3)) });
+  assert(future.every((x) => x.status === "failed"), "a timestamp in the future was trusted");
+  const nothing = await run(w, "nothing");
+  assert(nothing.every((x) => x.status === "failed" && x.blocking), "no previous card: must be blocking");
+  const noToken = await withFetch(null, githubWorld().fetch, () => generateCards({ out: join(base, "notoken"), only, profile, env: {}, log: () => {}, now: NOW, prev: publication("p-notoken", hoursAgo(2)) }));
+  assert(noToken.every((x) => x.status === "stale" && /CONTRIBUTIONS_TOKEN is not set/.test(x.detail)), "a missing token must be a clear, tolerated failure within the limit");
+  const st = JSON.parse(readFileSync(join(base, "old", "status.json"), "utf8"));
+  assert(st.cards.rank.status === "failed" && st.staleLimitHours === 12 && !JSON.stringify(st).includes(TOKEN), "status.json after a failure");
+  const net = await withFetch(null, async () => { throw new TypeError("fetch failed"); }, () => generateCards({ out: join(base, "net"), only, profile, env, log: () => {}, now: NOW, prev: publication("p-net", hoursAgo(1)) }));
+  assert(net.every((x) => x.status === "stale"), "network error within 12 h must keep the previous cards");
+  return "11.9 h: previous card kept byte for byte (6 failure kinds); 12.1 h, unknown or future age, nothing before: blocking failure; unchanged/fresh told apart";
+});
+
+await check("50 the CLI exits 1 on a blocking failure and 0 otherwise, without publishing anything itself", () => {
+  const T = copyRepo(true);
+  const driver = join(T, "driver.mjs");
+  writeFileSync(driver, `process.argv[1] = ${JSON.stringify(join(T, ".github/scripts/generate-cards.mjs"))}; globalThis.fetch = async () => new Response("{}", { status: 401 }); await import(${JSON.stringify(pathToFileURL(join(T, ".github/scripts/generate-cards.mjs")).href)});`);
+  const r = spawnSync(process.execPath, [driver, "--out", join(T, "dist"), "--only", "rank,career,range"], { cwd: T, env: cleanEnv({ CONTRIBUTIONS_TOKEN: TOKEN }), encoding: "utf8" });
+  assert(r.status === 1, `exit code ${r.status}: ${(r.stdout + r.stderr).slice(-300)}`);
+  assert(/::error title=Cards not published::/.test(r.stdout) && !r.stdout.includes(TOKEN) && !r.stderr.includes(TOKEN), "error annotation missing or token printed");
+  // Views reads the outside visitor counter, so this child process gets a stub for it (a network error, i.e. "unreachable"):
+  // the run must still exit 0, and the stub proves the card really asked for the counter without the test touching the network.
+  const gen = join(T, ".github/scripts/generate-cards.mjs"), driver2 = join(T, "driver-views.mjs");
+  writeFileSync(driver2, `process.argv[1] = ${JSON.stringify(gen)}; globalThis.fetch = async (url) => { const h = new URL(String(url)).host; console.log((h === "visitor-badge.laobi.icu" ? "STUB-HIT " : "STUB-MISS ") + h); throw new TypeError("fetch failed"); }; await import(${JSON.stringify(pathToFileURL(gen).href)});`);
+  const ok = spawnSync(process.execPath, [driver2, "--out", join(T, "dist2"), "--only", "spotify,views"], { cwd: T, env: cleanEnv({ CONTRIBUTIONS_TOKEN: TOKEN }), encoding: "utf8" });
+  const okOut = (ok.stdout || "") + (ok.stderr || "");
+  assert(ok.status === 0, `an unreachable visitor counter must not block publishing: ${okOut.slice(-200)}`);
+  assert(/STUB-HIT visitor-badge\.laobi\.icu/.test(okOut) && !/STUB-MISS/.test(okOut), `the Views card must ask for the visitor counter, and for nothing else: ${okOut.slice(-200)}`);
+  assert(/^views\s+failed\b/m.test(okOut) && /^spotify\s+unconfigured\b/m.test(okOut), `views must fail without blocking and spotify stay unconfigured: ${okOut.slice(-300)}`);
+  return "exit 1 + ::error on a blocking failure; exit 0 when only Spotify/Views have problems (visitor counter stubbed inside the child process)";
+});
+
+await check("51 publish gate (tools/verify-dist.mjs): valid dist passes; placeholders, old data, missing files and leaked secrets stop publishing", async () => {
+  const { generateCards } = await import("../.github/scripts/generate-cards.mjs");
+  const { verifyDist } = await import("../tools/verify-dist.mjs");
+  const profile = octoProfile(), env = { CONTRIBUTIONS_TOKEN: TOKEN }, base = tmpDir("fayren-gate-");
+  const w = githubWorld();
+  const make = async (name, extra = {}) => { await withFetch(null, w.fetch, () => generateCards({ out: join(base, name), profile, env, log: () => {}, now: NOW, ...extra })); return join(base, name); };
+  const ok = await make("ok");
+  const v = (dir, e = env, now = NOW) => verifyDist({ dir, profile, env: e, now });
+  const errs = await v(ok);
+  assert(!errs.length, `valid dist rejected: ${errs.join("; ")}`);
+  assert((await v(join(base, "nope"))).length === 1, "missing dist/ accepted");
+  const missing = await make("missing"); rmSync(join(missing, "range.svg"));
+  assert((await v(missing)).some((e) => /range\.svg is missing/.test(e)), "missing card accepted");
+  const holder = await make("holder"); writeFileSync(join(holder, "rank.svg"), readFileSync(join(holder, "rank.svg"), "utf8").replace("<svg", "<!--fayren:status-->\n<svg"));
+  assert((await v(holder)).some((e) => /placeholder card/.test(e)), "placeholder rank card accepted");
+  const broken = await make("broken"); writeFileSync(join(broken, "career.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"><text>NaN</text>");
+  assert((await v(broken)).some((e) => /career\.svg is not a complete SVG/.test(e)), "truncated SVG accepted");
+  const nan = await make("nan"); writeFileSync(join(nan, "career.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"><text>NaN</text></svg>");
+  assert((await v(nan)).some((e) => /draws NaN/.test(e)), "NaN card accepted");
+  assert((await v(ok, env, new Date(NOW.getTime() + 0))).length === 0, "sanity");
+  // stale data: previous publication 13 h old cannot reach a published dist
+  const oldStatus = JSON.parse(readFileSync(join(ok, "status.json"), "utf8"));
+  for (const id of ["rank", "career", "range"]) { oldStatus.cards[id].status = "stale"; oldStatus.cards[id].lastFreshAt = new Date(NOW.getTime() - 13 * 3600e3).toISOString(); }
+  const staleDir = await make("stale"); writeFileSync(join(staleDir, "status.json"), JSON.stringify(oldStatus));
+  assert((await v(staleDir)).filter((e) => /older than 12 h/.test(e)).length === 3, "13 h old data accepted");
+  for (const id of ["rank"]) { oldStatus.cards[id].status = "failed"; }
+  writeFileSync(join(staleDir, "status.json"), JSON.stringify(oldStatus));
+  assert((await v(staleDir)).some((e) => /state is "failed"/.test(e)), "failed state accepted");
+  const noStatus = await make("nostatus"); rmSync(join(noStatus, "status.json"));
+  assert((await v(noStatus)).some((e) => /status\.json is missing/.test(e)), "missing status.json accepted");
+  // leaks: the exact token, and any GitHub token format, in any published file
+  const leak1 = await make("leak1"); writeFileSync(join(leak1, "range.svg"), readFileSync(join(leak1, "range.svg"), "utf8").replace("</svg>", `<!-- ${TOKEN} --></svg>`));
+  assert((await v(leak1)).some((e) => /range\.svg contains a secret/.test(e) && !e.includes(TOKEN)), "token in an SVG accepted (or echoed in the error)");
+  const leak2 = await make("leak2"); writeFileSync(join(leak2, "status.json"), readFileSync(join(leak2, "status.json"), "utf8").replace("schema", PAT));
+  assert((await v(leak2, {})).some((e) => /status\.json contains a secret/.test(e)), "a github_pat_ token format was accepted");
+  // the same gate as a command
+  const cli = spawnSync(process.execPath, [join(ROOT, "tools", "verify-dist.mjs"), leak1], { cwd: ROOT, env: cleanEnv({ CONTRIBUTIONS_TOKEN: TOKEN }), encoding: "utf8" });
+  assert(cli.status === 1 && /::error title=Cards not published::/.test(cli.stdout) && !cli.stdout.includes(TOKEN), "CLI must exit 1 without echoing the token");
+  return "valid dist passes; missing/placeholder/truncated/NaN/old/failed/no-status/leaked variants each stop publishing; the token is never echoed";
+});
+
+await check("52 workflow: CONTRIBUTIONS_TOKEN secret, verify gate before publish, GITHUB_TOKEN only publishes; contribution HTML scraping is gone", () => {
+  const src = readFileSync(join(ROOT, ".github/workflows/cards.yml"), "utf8");
+  const py = spawnSync("python3", ["-c", "import sys,json,yaml;print(json.dumps(yaml.safe_load(open(sys.argv[1])),default=str))", join(ROOT, ".github/workflows/cards.yml")], { encoding: "utf8" });
+  assert(py.status === 0, "PyYAML needed to inspect the workflow");
+  const steps = JSON.parse(py.stdout).jobs.generate.steps, names = steps.map((s) => s.name || s.uses);
+  const gen = steps.find((s) => s.name === "Generate live cards"), ver = steps.find((s) => s.name === "Verify generated cards"), pub = steps.find((s) => s.name === "Publish to the output branch");
+  assert(gen && ver && pub, "steps missing");
+  assert(gen.env.CONTRIBUTIONS_TOKEN === "${{ secrets.CONTRIBUTIONS_TOKEN }}" && !("GITHUB_TOKEN" in gen.env), "generate step must use CONTRIBUTIONS_TOKEN and not GITHUB_TOKEN");
+  assert(/verify-dist\.mjs/.test(ver.run) && ver.env.CONTRIBUTIONS_TOKEN, "verify step wrong");
+  assert(!ver["continue-on-error"] && !gen["continue-on-error"] && !pub["continue-on-error"] && !pub.if && !ver.if && !gen.if, "the gate steps must stop the run on failure (no continue-on-error / if)");
+  assert(names.indexOf("Generate live cards") < names.indexOf("Verify generated cards") && names.indexOf("Verify generated cards") < names.indexOf("Publish to the output branch"), "order: generate, verify, publish");
+  assert(/target_branch: output/.test(src) && !/target_branch:\s*(main|master)/.test(src), "publishing target changed");
+  const secretsUsed = [...src.matchAll(/secrets\.([A-Z_]+)/g)].map((m) => m[1]);
+  assert(secretsUsed.every((s) => ["GITHUB_TOKEN", "CONTRIBUTIONS_TOKEN", "SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET", "SPOTIFY_REFRESH_TOKEN"].includes(s)), "unexpected secret");
+  const scrape = files.filter((f) => /\.(mjs|yml)$/.test(f) && !f.endsWith("test.mjs")).filter((f) => /js-contribution-activity-description|users\/\$\{[^}]*\}\/contributions|contribution-day-component/.test(readFileSync(f, "utf8")));
+  assert(!scrape.length, `contribution HTML scraping still present in: ${scrape.map(rel).join(", ")}`);
+  const inline = files.filter((f) => /\.(mjs|yml|json|md)$/.test(f) && !f.endsWith("test.mjs")).filter((f) => /(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}/.test(readFileSync(f, "utf8")));
+  assert(!inline.length, `token-like string in: ${inline.map(rel).join(", ")}`);
+  return "generate (CONTRIBUTIONS_TOKEN) -> verify gate -> publish to output only; no HTML scraping; no token-like string in the repository";
+});
+
+await check("53 rendering is independent of the new data source: cells with an extra count field draw the same Simulation Room as before", async () => {
+  const { renderRangeCard } = await import("../.github/scripts/range-card.mjs");
+  const { fetchContributions } = await import("../lib/contributions.mjs");
+  const w = githubWorld();
+  const snap = await withFetch(null, w.fetch, () => fetchContributions({ user: "octo-cat", token: TOKEN, now: NOW }));
+  const cells = snap.rolling.cells.filter((c) => c.date <= TODAY);
+  const withCount = await renderRangeCard({ cells, total: snap.rolling.total });
+  const bare = await renderRangeCard({ cells: cells.map(({ date, row, col, level }) => ({ date, row, col, level })), total: snap.rolling.total });
+  assert(withCount === bare, "the extra count field changes the drawing");
+  assert(xmlProblems(withCount).length === 0 && statOfSvg(withCount, "CORE HITS") === String(snap.rolling.coreDays), "range card invalid or CORE HITS wrong");
+  return `${cells.length} cells, ${snap.rolling.activeDays} targets, ${snap.rolling.coreDays} core hits`;
+});
+
+// =====================================================================================
+// 54-59  hardening: token scope proof, calendar completeness, Personnel Record labels, regression pins
+const readCard = (dir, id) => readFileSync(join(dir, "o", `${id}.svg`), "utf8");
+const noteOf = (svg, label) => svg.match(new RegExp(`>${label}<tspan[^>]*>([^<]*)</tspan></text>`))?.[1];
+
+await check("54 token: the right account with read:user passes; another account, no token, wrong or unreported scopes, and denied access are refused before any data is read; the token never leaks", async () => {
+  const { fetchContributions } = await import("../lib/contributions.mjs");
+  const { generateCards, blockingFailures } = await import("../.github/scripts/generate-cards.mjs");
+  const REST = "https://api.github.com/user";
+  const go = (opts, token = TOKEN) => { const w = githubWorld(opts); return [w, () => withFetch(null, w.fetch, () => fetchContributions({ user: "octo-cat", token, now: NOW }))]; };
+  // accepted: read:user, its parent `user`, and harmless profile scopes next to it
+  for (const scopes of ["read:user", "user", "read:user, user:email"]) {
+    const [w, f] = go({ scopes }); const snap = await f();
+    assert(snap.warnings.length === 0 && snap.source.tokenScopeVerified === true && snap.source.accountVerified === true && snap.rolling.total === w.expectedRolling, `scopes "${scopes}" should pass cleanly`);
+  }
+  // a token that also has `repo` works but is reported as over-privileged
+  const [, over] = go({ scopes: "read:user, repo" }); const o = await over();
+  assert(o.warnings.length === 1 && /more scopes than needed \(repo\)/.test(o.warnings[0]) && !o.warnings[0].includes(TOKEN), `repo scope warning: ${o.warnings}`);
+  // refused: nothing but the token check may be requested
+  const refuse = async (opts, re, msg, token) => { const [w, f] = go(opts, token); const e = await rejects(f, re, msg); assert(w.calls.length === (token === "  " ? 0 : 1) && (token === "  " || w.calls[0] === REST), `${msg}: data was requested after a failed token check (${w.calls.join(", ")})`); assert(!e.message.includes(TOKEN), `${msg}: the message contains the token`); };
+  await refuse({ viewer: "someone-else" }, /different account/, "token of another account");
+  await refuse({ scopes: "public_repo" }, /lacks the read:user scope \(it has: public_repo\)/, "insufficient scope");
+  await refuse({ scopes: "user:email" }, /lacks the read:user scope/, "user:email is not read:user");
+  await refuse({ scopes: "" }, /lacks the read:user scope \(it has: no scopes\)/, "classic token without scopes");
+  await refuse({ scopes: null }, /did not report the token's scopes/, "fine-grained token: no X-OAuth-Scopes header");
+  await refuse({}, /CONTRIBUTIONS_TOKEN is not set/, "missing token", "  ");
+  const reply = (status, headers = {}, body = "{}") => () => new Response(body, { status, headers });
+  await refuse({ fail: (u) => (u === REST ? reply(401)() : null) }, /not authorised/, "REST 401 (revoked or wrong token)");
+  await refuse({ fail: (u) => (u === REST ? reply(403)() : null) }, /access denied/, "REST 403 (SSO / blocked)");
+  await refuse({ fail: (u) => (u === REST ? reply(403, { "x-ratelimit-remaining": "0" })() : null) }, /rate limit/, "REST rate limit");
+  await refuse({ fail: (u) => (u === REST ? reply(200, { "x-oauth-scopes": "read:user" }, "<html>")() : null) }, /did not name an account/, "REST answer is not JSON");
+  // GitHub refusing the GraphQL query itself (token check passed): clear messages
+  for (const [type, re] of [["INSUFFICIENT_SCOPES", /lacks a required scope/], ["FORBIDDEN", /access denied/]]) {
+    const [, f] = go({ fail: (u) => (u.endsWith("/graphql") ? new Response(JSON.stringify({ errors: [{ type, message: "SECRET detail" }] }), { status: 200 }) : null) });
+    const e = await rejects(f, re, `GraphQL ${type}`); assert(!/SECRET detail/.test(e.message), "GraphQL error text was passed on");
+  }
+  // end to end: a failing token never reaches the log, an SVG or status.json, and the run is blocking once the previous cards are too old
+  const base = tmpDir("fayren-token-"), logs = [], only = ["rank", "career", "range"];
+  const hoursAgo = (h) => new Date(NOW.getTime() - h * 3600e3);
+  const prev = join(base, "prev"); mkdirSync(prev);
+  const good = githubWorld(); await withFetch(null, good.fetch, () => generateCards({ out: join(base, "seed"), only, profile: octoProfile(), env: { CONTRIBUTIONS_TOKEN: TOKEN }, log: () => {}, now: NOW }));
+  for (const f of ["rank.svg", "career.svg", "range.svg"]) writeFileSync(join(prev, f), readFileSync(join(base, "seed", f)));
+  const publication = (h) => writeFileSync(join(prev, "status.json"), JSON.stringify({ schema: 1, cards: Object.fromEntries(only.map((id) => [id, { status: "fresh", lastFreshAt: hoursAgo(h).toISOString() }])) }));
+  const weak = githubWorld({ scopes: "public_repo" });
+  publication(1);
+  const young = await withFetch(null, weak.fetch, () => generateCards({ out: join(base, "o1"), only, profile: octoProfile(), env: { CONTRIBUTIONS_TOKEN: TOKEN }, log: (l) => logs.push(l), now: NOW, prev }));
+  assert(young.every((r) => r.status === "stale" && /lacks the read:user scope/.test(r.detail)), `1 h old: ${young.map((r) => r.status)}`);
+  publication(13);
+  const old = await withFetch(null, weak.fetch, () => generateCards({ out: join(base, "o2"), only, profile: octoProfile(), env: { CONTRIBUTIONS_TOKEN: TOKEN }, log: (l) => logs.push(l), now: NOW, prev }));
+  assert(old.every((r) => r.status === "failed" && r.blocking) && blockingFailures(old).length === 3, `13 h old: ${old.map((r) => r.status)}`);
+  assert(weak.calls.every((u) => u === REST), "after the failed token check something else was requested");
+  const text = ["o1", "o2"].flatMap((d) => readdirSync(join(base, d)).map((f) => readFileSync(join(base, d, f), "utf8"))).join("\n") + logs.join("\n");
+  assert(!text.includes(TOKEN) && !text.includes("TESTTOKEN"), "the token reached an output file or the log");
+  assert(!("source" in JSON.parse(readFileSync(join(base, "o2", "status.json"), "utf8"))), "status.json claims a verified source after a failed token check");
+  return "read:user / user pass; repo scope warns; other account, no token, wrong / empty / unreported scopes, REST 401 / 403 / rate limit / junk and GraphQL INSUFFICIENT_SCOPES / FORBIDDEN are refused after at most one request; failing runs keep <12 h cards and block after; no token in any output";
+});
+
+await check("55 calendar completeness: complete calendars pass (whole-week and cut-end shapes, leap years); missing, duplicate, unordered, invalid, wrong-weekday, mismatched or inconsistent data stops the run", async () => {
+  const { fetchContributions } = await import("../lib/contributions.mjs");
+  const run = (opts, now = NOW) => { const w = githubWorld({ now, ...opts }); return () => withFetch(null, w.fetch, () => fetchContributions({ user: "octo-cat", token: TOKEN, now })); };
+  const T = (pick, fn) => (q, data) => { const c = pick(q, data); if (c) fn(c); return data; };
+  const roll = (q, data) => (q.includes("viewer") ? data.user.contributionsCollection : null);
+  const yr = (y) => (q, data) => data.user?.[`y${y}`] ?? null;
+  const cellsOf = (c) => c.contributionCalendar.weeks.flatMap((w) => w.contributionDays);
+  const bad = (opts, re, msg, now) => rejects(run(opts, now), re, msg);
+  const dayCount = (a, b) => ord(b) - ord(a) + 1;
+
+  // complete calendars
+  for (const [name, opts] of [["whole Sunday..Saturday weeks", {}], ["cut-end weeks (first week starts on the window start, last stops on its end)", { partial: true }]]) {
+    const w = githubWorld(opts), snap = await run(opts)();
+    assert(snap.rolling.total === w.expectedRolling && snap.total === w.expectedAll, `${name}: totals ${snap.rolling.total}/${snap.total}`);
+    assert(snap.days.length === dayCount("2025-01-01", TODAY) && snap.window.from === ROLL_FROM && snap.window.to === TODAY, `${name}: history ${snap.days.length} days, window ${snap.window.from}..${snap.window.to}`);
+  }
+  // a young account: GitHub may start the window at the creation date instead of exactly one year back
+  const young = githubWorld({ created: "2026-06-01T00:00:00Z", rollFrom: "2026-06-01" }), ys = await run({ created: "2026-06-01T00:00:00Z", rollFrom: "2026-06-01" })();
+  assert(ys.rolling.total === young.expectedRolling && ys.days[0].date === "2026-01-01", "young account (window clamped to the creation date) rejected");
+  // leap years: Feb 29 inside the window, and a window that spans a whole 366-day year
+  for (const [now, from, label] of [[new Date("2028-03-01T00:30:00Z"), "2027-03-01", "window containing 2028-02-29"], [new Date("2028-12-31T10:00:00Z"), "2027-12-31", "366-day year 2028"]]) {
+    const o = { rollFrom: from }, w = githubWorld({ now, ...o }), snap = await run(o, now)();
+    const ds = snap.days.map((d) => d.date), td = now.toISOString().slice(0, 10);
+    assert(ds.includes("2028-02-29") && ds.length === dayCount("2025-01-01", td) && ds.every((d, i) => !i || ord(d) === ord(ds[i - 1]) + 1), `${label}: history is not one unbroken run`);
+    assert(snap.rolling.total === w.expectedRolling && snap.rolling.cells.some((c) => c.date === "2028-02-29"), `${label}: last-year total/cells wrong`);
+  }
+  const leapRoll = (d) => T((q, data) => (q.includes("viewer") ? data.user.contributionsCollection : null), (c) => { for (const wk of c.contributionCalendar.weeks) wk.contributionDays = wk.contributionDays.filter((x) => x.date !== d); });
+  const leapNow = new Date("2028-03-01T00:30:00Z");
+  await bad({ rollFrom: "2027-03-01", tamper: leapRoll("2028-02-29") }, /1 day\(s\) missing between 2028-02-28 and 2028-03-01/, "leap day missing from the last-year calendar", leapNow);
+  await bad({ rollFrom: "2027-03-01", tamper: T(yr(2028), (c) => { for (const wk of c.contributionCalendar.weeks) wk.contributionDays = wk.contributionDays.filter((x) => x.date !== "2028-02-29"); }) }, /1 day\(s\) missing between 2028-02-28 and 2028-03-01/, "leap day missing from the yearly calendar", leapNow);
+  await bad({ tamper: T(roll, (c) => { c.contributionCalendar.weeks[5].contributionDays[1].date = "2027-02-29"; }) }, /invalid date/, "2027-02-29 does not exist");
+
+  // missing dates
+  await bad({ tamper: T(roll, (c) => { c.contributionCalendar.weeks[10].contributionDays.splice(3, 1); }) }, /1 day\(s\) missing between/, "missing middle date");
+  await bad({ tamper: T(roll, (c) => { c.contributionCalendar.weeks[0].contributionDays.shift(); }) }, /first day of the window \(2025-12-14\) is missing/, "missing first date");
+  await bad({ partial: true, tamper: T(roll, (c) => { c.contributionCalendar.weeks.at(-1).contributionDays.pop(); }) }, /last day of the window \(2026-12-14\) is missing/, "missing last date");
+  await bad({ tamper: T(yr(2026), (c) => { c.contributionCalendar.weeks = c.contributionCalendar.weeks.slice(0, -3); }) }, /last day of the window .* is missing/, "yearly calendar cut short");
+  await bad({ tamper: T(roll, (c) => { c.contributionCalendar.weeks[4].contributionDays = []; }) }, /week without days/, "empty week");
+  // duplicate, order, validity, weekday
+  await bad({ tamper: T(roll, (c) => { c.contributionCalendar.weeks[3].contributionDays.push({ ...c.contributionCalendar.weeks[3].contributionDays[0] }); }) }, /same date appears twice/, "duplicate date");
+  await bad({ tamper: T(roll, (c) => { c.contributionCalendar.weeks.reverse(); }) }, /not in ascending order/, "weeks in reverse order");
+  await bad({ tamper: T(roll, (c) => { const d = c.contributionCalendar.weeks[5].contributionDays; [d[1], d[2]] = [d[2], d[1]]; }) }, /missing between|not in ascending order/, "two days swapped");
+  await bad({ tamper: T(roll, (c) => { c.contributionCalendar.weeks[5].contributionDays[1].date = "2026-02-31"; }) }, /invalid date/, "invalid date");
+  await bad({ tamper: T(yr(2026), (c) => { c.contributionCalendar.weeks[2].contributionDays[0].weekday = 3; }) }, /weekday does not match/, "wrong weekday");
+  await bad({ tamper: T(roll, (c) => { const a = c.contributionCalendar.weeks[5].contributionDays, b = c.contributionCalendar.weeks[6].contributionDays; b.unshift(a.pop()); }) }, /a week ends before Saturday/, "weeks cut at the wrong weekday");
+  // totals
+  await bad({ tamper: T(roll, (c) => { c.contributionCalendar.totalContributions += 1; }) }, /do not add up to the calendar total \(total \d+, window days \d+, all days \d+\)/, "total one too high");
+  await bad({ tamper: T(roll, (c) => { c.contributionCalendar.totalContributions -= 1; }) }, /do not add up/, "total one too low");
+  await bad({ tamper: T(yr(2025), (c) => { c.contributionCalendar.totalContributions += 4; }) }, /do not add up/, "yearly total inflated");
+  // the window itself
+  await bad({ rollFrom: "2026-09-14" }, /not one year long/, "a three-month window presented as the last year");
+  await bad({ now: new Date(NOW.getTime() - 3 * DAYMS) }, /not today .* stale or cached/, "an answer whose window ended three days ago");
+  await bad({ tamper: T(roll, (c) => { delete c.startedAt; }) }, /window start \(startedAt\) is missing or invalid/, "no window start");
+  await bad({ tamper: T(roll, (c) => { c.endedAt = "garbage"; }) }, /window end \(endedAt\) is missing or invalid/, "invalid window end");
+  await bad({ tamper: T(roll, (c) => { [c.startedAt, c.endedAt] = [c.endedAt, c.startedAt]; }) }, /ends before it starts/, "reversed window");
+  await bad({ tamper: T(yr(2026), (c) => { c.endedAt = "2026-12-13T00:00:00Z"; }) }, /not the whole requested period/, "a yearly answer that stops before the period asked for");
+  // rolling vs yearly
+  const edgePub = (d) => (d === ROLL_FROM ? 3 : defaultPub(d));
+  const bump = (day, by) => T(roll, (c) => { const d = cellsOf(c).find((x) => x.date === day); d.contributionCount += by; c.contributionCalendar.totalContributions += by; });
+  await bad({ tamper: T(roll, (c) => { const d = cellsOf(c).filter((x) => x.date > "2026-01-10" && x.contributionCount > 0)[0]; d.contributionCount += 1; c.contributionCalendar.totalContributions += 1; }) }, /differ between/, "a day inside the window differs");
+  await bad({ pub: edgePub, tamper: bump(ROLL_FROM, 1) }, /differ between/, "the first day of the window is higher in the last-year calendar");
+  assert((await run({ pub: edgePub, tamper: bump(ROLL_FROM, -1) })()).rolling.total > 0, "a first window day that GitHub cut at the exact timestamp (lower, never higher) must be accepted");
+  return "complete calendars (both shapes, young account, 2028-02-29, 366-day year) pass; 26 kinds of missing/duplicate/unordered/invalid/wrong-weekday/total/window/rolling-vs-yearly damage are each rejected with their own message";
+});
+
+await check("56 Personnel Record: every label matches the data it shows; periods are the ones queried; no private repository detail", async () => {
+  const { generateCards } = await import("../.github/scripts/generate-cards.mjs");
+  const { fetchStats } = await import("../.github/scripts/career-card.mjs");
+  const w = githubWorld({ leak: true, repoPages: 3 }), dir = tmpDir("fayren-personnel-"), logs = [];
+  const res = await withFetch(null, w.fetch, () => generateCards({ out: join(dir, "o"), only: ["career"], profile: octoProfile(), env: { CONTRIBUTIONS_TOKEN: TOKEN }, log: (l) => logs.push(l), now: NOW }));
+  assert(res[0].status === "fresh", `career: ${res[0].status} ${res[0].detail}`);
+  const svg = readCard(dir, "career");
+  // 1. labels
+  const notes = { COMMITS: "LAST YEAR · PUBLIC + PRIVATE", "PULL REQUESTS": "ALL TIME · PUBLIC", ISSUES: "ALL TIME · PUBLIC", "STARS EARNED": "PUBLIC REPOS", "CONTRIBUTED TO": "RECENT · PUBLIC" };
+  for (const [label, note] of Object.entries(notes)) assert(noteOf(svg, label) === note, `${label}: "${noteOf(svg, label)}" instead of "${note}"`);
+  assert(svg.includes(">COMBAT LOG // ACTIVITY: PUBLIC + PRIVATE // REPOS: PUBLIC<") && !svg.includes("COMBAT LOG // PUBLIC REPOS"), "header does not state the real scopes");
+  assert(/\/\/ ARMAMENT \/\/ LANGUAGES<tspan[^>]*>PUBLIC REPOS<\/tspan>/.test(svg), "languages panel does not say public repositories");
+  assert((svg.match(/PRIVATE/g) || []).length === 2, "PRIVATE must appear exactly twice: the header and the COMMITS note (neither query is filtered to public)");
+  for (const label of ["PULL REQUESTS", "ISSUES", "STARS EARNED", "CONTRIBUTED TO"]) assert(!/PRIVATE/.test(noteOf(svg, label)), `${label} is public-only and must not claim private data`);
+  assert(/aria-label="Personnel record: \d+ total contributions \(public and private counts\) since .*3 commits last year \(public and private\)\. Public repositories only: 1 pull requests, 0 issues, 22 stars, 1 repositories recently contributed to\./.test(svg), "aria-label does not describe the scopes");
+  assert(/<desc>[^<]*a last-year commit count \(public and private\), public pull request, issue, star and contributed-to counts/.test(svg), "desc does not describe the scopes");
+  // 2. periods and scopes are what the queries ask for
+  const stats = w.bodies.find((b) => b.query.includes("repositoriesContributedTo")), calBody = w.bodies.find((b) => b.query.includes("viewer"));
+  assert(stats.variables.from === `${ROLL_FROM}T00:30:00Z` && stats.variables.to === NOW.toISOString(), `COMMITS window ${stats.variables.from}..${stats.variables.to} is not the last-year window`);
+  assert(/contributionsCollection\(from:\$from, to:\$to\)/.test(stats.query) && !/contributionsCollection \{/.test(stats.query), "COMMITS must ask for an explicit window");
+  // the label says PUBLIC + PRIVATE, so the COMMITS part of the query must not be filtered to public (or ask for private detail)
+  const commitsPart = stats.query.match(/contributionsCollection\(from:\$from, to:\$to\)\s*\{[^}]*\}/)[0];
+  assert(/^contributionsCollection\(from:\$from, to:\$to\) \{ totalCommitContributions \}$/.test(commitsPart) && !/privacy|restricted|PUBLIC/.test(commitsPart), `the COMMITS query changed and no longer matches its label: ${commitsPart}`);
+  assert(!/LAST YEAR/.test(noteOf(svg, "CONTRIBUTED TO")) && /repositoriesContributedTo\(first:1, privacy:PUBLIC/.test(stats.query) && !/from:|to:/.test(stats.query.match(/repositoriesContributedTo\([^)]*\)/)[0]), "CONTRIBUTED TO must not claim a period its query does not have");
+  assert(/is:public/.test(stats.variables.prs) && /is:public/.test(stats.variables.issues) && !/privacy:PRIVATE|isPrivate/.test(stats.query), "PRs/issues/repositories must stay public-only");
+  assert(calBody && !calBody.query.includes("repositoriesContributedTo"), "calendar query changed");
+  // 3. every public repository is counted (3 pages: 2 + 10 + 10 stars), pages are followed with the cursor
+  assert(statOfSvg(svg, "STARS EARNED") === "22" || />22<\/text>/.test(svg), "stars of paged repositories are not all counted");
+  const after = w.bodies.filter((b) => b.query.includes("$after")).map((b) => b.variables.after);
+  assert(JSON.stringify(after) === JSON.stringify(["c1", "c2"]), `repository pages: ${after}`);
+  const many = githubWorld({ repoPages: 25 }), snap = { createdAt: "2025-03-02T10:00:00Z", days: [], window: { startedAt: `${ROLL_FROM}T00:30:00Z`, endedAt: NOW.toISOString() } };
+  await rejects(() => withFetch(null, many.fetch, () => fetchStats("octo-cat", TOKEN, snap)), /more than 1000 public repositories/, "more repositories than can be counted");
+  // 4. a missing number is a failed fetch, never "undefined" or 0
+  for (const k of ["prs", "issues"]) {
+    const t = githubWorld({ tamper: (q, data) => (q.includes("repositoriesContributedTo") ? { ...data, [k]: null } : data) });
+    await rejects(() => withFetch(null, t.fetch, () => fetchStats("octo-cat", TOKEN, snap)), new RegExp(`no valid ${k} count`), `${k} missing`);
+  }
+  const noCount = githubWorld({ tamper: (q, data) => (q.includes("repositoriesContributedTo") ? { ...data, user: { ...data.user, contributionsCollection: {} } } : data) });
+  await rejects(() => withFetch(null, noCount.fetch, () => fetchStats("octo-cat", TOKEN, snap)), /no valid commits count/, "commits missing");
+  // 5. nothing private
+  const all = svg + logs.join("\n");
+  for (const secret of ["SECRET-PRIVATE-REPO", "SECRET commit message", TOKEN]) assert(!all.includes(secret), `"${secret}" reached the card or the log`);
+  return "header, 5 stat notes and the languages note state their real scope; COMMITS is asked for GitHub's own last-year window; CONTRIBUTED TO claims no period; repository pages are followed; missing numbers fail instead of drawing 0";
+});
+
+await check("57 status.json proves its source (account + scope verified, data window) and the publish gate requires that proof for fresh cards", async () => {
+  const { generateCards } = await import("../.github/scripts/generate-cards.mjs");
+  const { verifyDist } = await import("../tools/verify-dist.mjs");
+  const profile = octoProfile(), env = { CONTRIBUTIONS_TOKEN: TOKEN }, base = tmpDir("fayren-source-"), w = githubWorld();
+  await withFetch(null, w.fetch, () => generateCards({ out: join(base, "ok"), profile, env, log: () => {}, now: NOW }));
+  const file = join(base, "ok", "status.json"), st = JSON.parse(readFileSync(file, "utf8"));
+  assert(st.source.accountVerified === true && st.source.tokenScopeVerified === true && st.source.window.from === ROLL_FROM && st.source.window.to === TODAY, `source: ${JSON.stringify(st.source)}`);
+  assert(!JSON.stringify(st).includes(TOKEN) && !/scope|login|octo-cat/i.test(JSON.stringify(st.source).replace(/tokenScopeVerified/, "")), "status.json source holds more than booleans and dates");
+  const v = (s) => { writeFileSync(file, JSON.stringify(s)); return verifyDist({ dir: join(base, "ok"), profile, env, now: NOW }); };
+  assert(!(await v(st)).length, "a valid status.json was refused");
+  const clone = () => JSON.parse(JSON.stringify(st));
+  let s = clone(); delete s.source;
+  assert((await v(s)).some((e) => /does not prove that the account and the token scope were verified/.test(e)), "fresh cards without a source were accepted");
+  s = clone(); s.source.tokenScopeVerified = false;
+  assert((await v(s)).some((e) => /does not prove/.test(e)), "tokenScopeVerified:false accepted");
+  s = clone(); s.source.accountVerified = "yes";
+  assert((await v(s)).some((e) => /does not prove/.test(e)), "a non-boolean proof accepted");
+  s = clone(); s.source.window = { from: "2026-12-14", to: "2025-12-14" };
+  assert((await v(s)).some((e) => /no valid data window/.test(e)), "a reversed window accepted");
+  s = clone(); delete s.source; for (const id of ["rank", "career", "range"]) { s.cards[id].status = "stale"; s.cards[id].lastFreshAt = new Date(NOW.getTime() - 3600e3).toISOString(); }
+  assert(!(await v(s)).length, "cards that are all stale (previous cards, under 12 h) need no fresh proof");
+  return "fresh/unchanged cards need source.accountVerified and source.tokenScopeVerified === true plus a valid window; all-stale publications do not; source holds booleans and dates only";
+});
+
+await check("58 regression pins: Rank, Simulation Room and status cards render byte for byte as before; the Personnel Record differs from the previous design only in its label texts", () => {
+  const driver = `
+    import { createHash } from "node:crypto";
+    import { pathToFileURL } from "node:url";
+    const L = (f) => import(pathToFileURL(process.argv[1] + "/" + f).href);
+    const rank = await L(".github/scripts/rank-card.mjs"), range = await L(".github/scripts/range-card.mjs"), career = await L(".github/scripts/career-card.mjs"), status = await L("lib/status-card.mjs");
+    const h = (s) => createHash("sha256").update(s).digest("hex").slice(0, 16);
+    const days = Array.from({ length: 700 }, (_, i) => ({ date: new Date(Date.UTC(2025, 0, 1) + i * 864e5).toISOString().slice(0, 10), contributionCount: i % 6 === 0 ? 0 : (i * 7) % 11 }));
+    const cells = days.slice(-365).map((d, i) => ({ date: d.date, row: i % 7, col: Math.floor(i / 7), level: d.contributionCount ? 1 + (d.contributionCount % 4) : 0 }));
+    const stats = { createdAt: "2025-01-01T00:00:00Z", days, stars: 3, languages: [{ name: "JavaScript", color: "#f1e05a", pct: 70 }, { name: "CSS", color: "#563d7c", pct: 30 }], commits: 100, prs: 5, issues: 2, contributedTo: 4 };
+    const svg = await career.renderCareerCard(stats, 321);
+    const norm = svg.replace(/aria-label="[^"]*"/, 'aria-label=""').replace(/<desc>[\\s\\S]*?<\\/desc>/, "<desc></desc>")
+      .replace(/<tspan font-size="1[12]"[^>]*letter-spacing="2" fill="#767d88">[^<]*<\\/tspan>/g, "")
+      .replace(/(font-size="14" letter-spacing="4" fill="#767d88">)COMBAT LOG \\/\\/ [^<]*/, "$1COMBAT LOG");
+    console.log(JSON.stringify({
+      rank0: h(await rank.renderRankCard(0)), rank321: h(await rank.renderRankCard(321)), rank5000: h(await rank.renderRankCard(5000)),
+      range: h(await range.renderRangeCard({ cells, total: 999 })), rangeEmpty: h(await range.renderRangeCard({ cells: cells.map((c) => ({ ...c, level: 0 })), total: 0 })),
+      careerLayout: h(norm), career: h(svg),
+      statusUnconfigured: h(await status.renderStatusCard({ title: "SIMULATION ROOM", state: "unconfigured", message: "m", hint: "h", W: 1200, H: 430 })),
+      statusUnavailable: h(await status.renderStatusCard({ title: "SIMULATION ROOM", state: "unavailable", message: "m", hint: "h", W: 1200, H: 430 })),
+    }));`;
+  const r = spawnSync(process.execPath, ["--input-type=module", "-e", driver, ROOT], { cwd: tmpdir(), encoding: "utf8" });
+  assert(r.status === 0, `driver failed: ${r.stderr.slice(-300)}`);
+  const got = JSON.parse(r.stdout);
+  // pinned from the previous release (rank, range, status, and the Personnel Record with its label texts removed)
+  const pins = { rank0: "8fb873a90bad4142", rank321: "01f4bb1896eaaaa2", rank5000: "bc6b3761dc733665", range: "a90491cdbb8c81ce", rangeEmpty: "cc3a52aad81f0269", careerLayout: "bf74916cbeffab01", statusUnconfigured: "976469138a8dd64f", statusUnavailable: "bf9ea344ca91415a" };
+  for (const [k, v] of Object.entries(pins)) assert(got[k] === v, `${k} changed: ${got[k]} (was ${v})`);
+  assert(got.career !== "47780ee273229be6", "the Personnel Record should carry the new labels");
+  return "rank (0/321/5000), range (data/empty), status (2 states) identical to the previous release; Personnel Record identical once its label texts are removed";
+});
+
+// =====================================================================================
+// 59-63  migration audit: streaks from the combined calendar, daily numbers, aggregate vs repository detail, explicit date ranges,
+//        the first calendar of a young account, and the limits of the reference method (yongkya23)
+const snapOf = (w, now = NOW) => withFetch(null, w.fetch, async () => (await import("../lib/contributions.mjs")).fetchContributions({ user: "octo-cat", token: TOKEN, now }));
+// An oracle written differently from the code under test: walks real dates through Date arithmetic.
+function oracleStreaks(countOf, from, to, todayIso) {
+  const dates = [];
+  for (let t = Date.parse(`${from}T00:00:00Z`); t <= Date.parse(`${to}T00:00:00Z`); t += DAYMS) dates.push(new Date(t).toISOString().slice(0, 10));
+  let longest = 0, run = 0;
+  for (const d of dates) { run = countOf(d) > 0 ? run + 1 : 0; longest = Math.max(longest, run); }
+  let end = dates.length - 1; if (dates[end] === todayIso && countOf(dates[end]) === 0) end--;
+  let current = 0; for (let i = end; i >= 0 && countOf(dates[i]) > 0; i--) current++;
+  return { longest, current };
+}
+
+await check("59 streaks: current and longest come from the combined public + private calendar (year change, leap day, empty today)", async () => {
+  const { streaks } = await import("../.github/scripts/career-card.mjs");
+  const inWin = (a, b) => (d) => d >= a && d <= b;
+  // every other day public, the days in between private: a streak exists only when both are counted
+  const mix = (win) => ({ pub: (d) => (win(d) && ord(d) % 2 === 0 ? 1 : 0), priv: (d) => (win(d) && ord(d) % 2 !== 0 ? 2 : 0) });
+  const w1 = inWin("2025-12-20", "2026-01-12"), w2 = inWin("2026-12-08", "2026-12-13");
+  const both = githubWorld(mix((d) => w1(d) || w2(d)));
+  const s = streaks((await snapOf(both)).days);
+  assert(JSON.stringify(s.longest) === JSON.stringify({ len: 24, start: "2025-12-20", end: "2026-01-12" }), `longest across the year change: ${JSON.stringify(s.longest)}`);
+  assert(JSON.stringify(s.current) === JSON.stringify({ len: 6, start: "2026-12-08", end: "2026-12-13" }), `current (today still empty must not break it): ${JSON.stringify(s.current)}`);
+  const o = oracleStreaks(both.count, "2025-01-01", TODAY, TODAY);
+  assert(o.longest === s.longest.len && o.current === s.current.len, `oracle ${JSON.stringify(o)} disagrees`);
+  const pubOnly = githubWorld({ ...mix((d) => w1(d) || w2(d)), visiblePrivate: false });
+  const sp = streaks((await snapOf(pubOnly)).days);
+  assert(sp.longest.len === 1, `public-only data must not show the combined streak (got ${sp.longest.len})`);
+  // today with a contribution counts; two empty days end the streak
+  const todayOn = streaks((await snapOf(githubWorld(mix(inWin("2026-12-08", "2026-12-14"))))).days);
+  assert(todayOn.current.len === 7 && todayOn.current.end === TODAY && todayOn.current.start === "2026-12-08", `today counted: ${JSON.stringify(todayOn.current)}`);
+  const gone = streaks((await snapOf(githubWorld(mix(inWin("2026-12-06", "2026-12-12"))))).days);
+  assert(gone.current.len === 0 && gone.current.start === null, `yesterday and today empty: ${JSON.stringify(gone.current)}`);
+  // leap day (2028-02-29), a non-leap February and the 31 Dec -> 1 Jan change, in one account
+  const L = (a, b) => inWin(a, b);
+  const A = L("2028-02-27", "2028-03-02"), B = L("2027-02-27", "2027-03-02"), C = L("2026-12-30", "2027-01-02");
+  const leapNow = new Date("2028-03-10T10:00:00Z");
+  const leap = githubWorld({ now: leapNow, rollFrom: "2027-03-10", created: "2026-01-05T10:00:00Z", pub: (d) => (A(d) || B(d) || C(d) ? 1 : 0), priv: () => 0 });
+  const ls = await snapOf(leap, leapNow);
+  const ds = ls.days.map((x) => x.date);
+  assert(new Set(ds).size === ds.length && ds.includes("2028-02-29") && !ds.includes("2027-02-29") && ds.length === ord("2028-03-10") - ord("2026-01-01") + 1, "the history lost or invented a day around a leap year");
+  const cnt = (d) => ls.days.find((x) => x.date === d).contributionCount;
+  assert(cnt("2028-02-28") > 0 && cnt("2028-02-29") > 0 && cnt("2028-03-01") > 0, "the leap day is not counted");
+  const lsr = streaks(ls.days);
+  assert(lsr.longest.len === 5 && lsr.longest.start === "2028-02-27" && lsr.longest.end === "2028-03-02", `leap streak: ${JSON.stringify(lsr.longest)}`);
+  for (const [name, win, len] of [["non-leap February", B, 4], ["year change", C, 4]]) {
+    const part = ls.days.filter((x) => win(x.date));
+    assert(part.length === len && part.every((x) => x.contributionCount > 0) && streaks(part).longest.len === len, `${name}: ${part.length} days`);
+  }
+  const lo = oracleStreaks(leap.count, "2026-01-01", "2028-03-10", "2028-03-10");
+  assert(lo.longest === lsr.longest.len && lo.current === lsr.current.len, "leap-year oracle disagrees");
+  return `longest 24 days across 2025-12-20..2026-01-12 only with private days included (public-only: ${sp.longest.len}); current 6 with an empty today; leap streak 27 Feb..2 Mar 2028 = 5 days; non-leap 4; year change 4`;
+});
+
+await check("60 daily calendar: every day equals public + private, nothing lost, nothing counted twice", async () => {
+  const both = await snapOf(githubWorld()), pub = await snapOf(githubWorld({ visiblePrivate: false })), priv = await snapOf(githubWorld({ pub: () => 0 }));
+  const w = githubWorld();
+  assert(both.days.length === pub.days.length && both.days.length === priv.days.length, "calendars differ in length");
+  let mixed = 0;
+  both.days.forEach((d, i) => {
+    assert(d.date === pub.days[i].date && d.date === priv.days[i].date, `day ${i} is not the same date in all three`);
+    assert(d.contributionCount === w.count(d.date), `${d.date}: ${d.contributionCount} != ${w.count(d.date)}`);
+    assert(d.contributionCount === pub.days[i].contributionCount + priv.days[i].contributionCount, `${d.date}: ${d.contributionCount} != public ${pub.days[i].contributionCount} + private ${priv.days[i].contributionCount}`);
+    if (pub.days[i].contributionCount && priv.days[i].contributionCount) mixed++;
+  });
+  assert(mixed > 0, "the fixture has no day with both public and private work");
+  for (const c of both.rolling.cells) assert(c.count === w.count(c.date), `last-year cell ${c.date}: ${c.count} != ${w.count(c.date)}`);
+  const yearSum = both.days.filter((d) => d.date >= ROLL_FROM).reduce((a, d) => a + d.contributionCount, 0);
+  assert(yearSum === both.rolling.total, `yearly history over the last-year window (${yearSum}) != profile graph total (${both.rolling.total})`);
+  return `${both.days.length} days checked one by one (${mixed} with both kinds); last-year cells and yearly history agree`;
+});
+
+await check("61 aggregate data vs repository detail: the total never derives from, or is replaced by, repository-level numbers", async () => {
+  const { generateCards } = await import("../.github/scripts/generate-cards.mjs");
+  const tamper = (q, data) => (q.includes("repositoriesContributedTo") ? { ...data, user: { ...data.user, contributionsCollection: { totalCommitContributions: 999999 }, repositoriesContributedTo: { totalCount: 777777 } }, prs: { issueCount: 555555 } } : data);
+  const w = githubWorld({ tamper }), dir = tmpDir("fayren-aggregate-");
+  const res = await withFetch(null, w.fetch, () => generateCards({ out: join(dir, "o"), only: ["rank", "career", "range"], profile: octoProfile(), env: { CONTRIBUTIONS_TOKEN: TOKEN }, log: () => {}, now: NOW }));
+  assert(res.every((r) => r.status === "fresh"), `statuses ${res.map((r) => r.status)}`);
+  const career = readCard(dir, "career"), rank = readCard(dir, "rank"), range = readCard(dir, "range");
+  assert(career.includes(`>${w.expectedAll.toLocaleString("en-US")}<`) && career.includes(`${w.expectedAll} total contributions`), "TOTAL CONTRIBUTIONS changed when repository-level numbers changed");
+  assert(rank.includes(`>${w.expectedRolling.toLocaleString("en-US")} CONTRIBUTIONS<`) && hitsOfSvg(range) === w.expectedRolling.toLocaleString("en-US"), "rank/range totals changed when repository-level numbers changed");
+  for (const v of [999999, 555555, 777777]) assert(career.includes(`>${v}<`), `the repository-level row ${v} is not shown as its own number`);
+  assert(w.expectedAll !== 999999 && !career.includes(`>${(w.expectedAll + 999999).toLocaleString("en-US")}<`), "an aggregate and a repository-level number were added together");
+  const repoQ = w.bodies.filter((b) => b.query.includes("repositories(") || b.query.includes("repositoriesContributedTo"));
+  assert(repoQ.length >= 1 && repoQ.every((b) => !/contributionCalendar/.test(b.query)), "the repository query also asks for the calendar");
+  const calQ = w.bodies.filter((b) => b.query.includes("contributionCalendar"));
+  assert(calQ.length === 2 && calQ.every((b) => !/repositories|nameWithOwner|totalCommitContributions/.test(b.query)), "a calendar query asks for repository-level data");
+  return "calendar totals (rank, range, career) stay 'aggregate'; commits / pull requests / issues / contributed-to keep their own public sources and are never added to, or used as, the total";
+});
+
+await check("62 explicit date ranges, and the first calendar of an account created mid-year", async () => {
+  const { fetchContributions } = await import("../lib/contributions.mjs");
+  const w = githubWorld(); const snap = await snapOf(w);
+  const y = (n) => w.bodies.find((b) => new RegExp(`y${n}:`).test(b.query)).query;
+  assert(y(2025).includes('y2025: contributionsCollection(from:"2025-01-01T00:00:00Z", to:"2025-12-31T23:59:59Z")'), "2025 asks for another range");
+  assert(y(2026).includes(`y2026: contributionsCollection(from:"2026-01-01T00:00:00Z", to:"${NOW.toISOString()}")`), "the current year does not end at the run time");
+  const stats = githubWorld(); const { fetchStats } = await import("../.github/scripts/career-card.mjs");
+  await withFetch(null, stats.fetch, () => fetchStats("octo-cat", TOKEN, { createdAt: w.created, days: [], window: snap.window }));
+  const sv = stats.bodies.find((b) => b.query.includes("repositoriesContributedTo")).variables;
+  assert(sv.from === snap.window.startedAt && sv.to === snap.window.endedAt && Date.parse(sv.to) - Date.parse(sv.from) <= 366 * DAYMS, "COMMITS window is not the proven last-year window");
+  assert(!/viewer/.test(y(2025)) && !w.bodies.some((b) => /contributionsCollection\s*\{/.test(b.query.replace(/contributionsCollection\(from:\$from, to:\$to\)/g, "")) && !/startedAt/.test(b.query)), "a query uses an implicit (undated) contributionsCollection");
+  // account created on a Wednesday in March: GitHub may begin the first calendar on the creation day instead of 1 January
+  const created = "2025-03-05T10:00:00Z", cdate = "2025-03-05";
+  const clampTo = (start) => (q, data) => {
+    const c = data.user?.y2025; if (!c) return data;
+    c.startedAt = `${start}T00:00:00Z`;
+    for (const wk of c.contributionCalendar.weeks) wk.contributionDays = wk.contributionDays.filter((x) => x.date >= start);
+    c.contributionCalendar.weeks = c.contributionCalendar.weeks.filter((wk) => wk.contributionDays.length);
+    c.contributionCalendar.totalContributions = c.contributionCalendar.weeks.flatMap((wk) => wk.contributionDays).reduce((n, x) => n + x.contributionCount, 0); // GitHub's total matches what it sends
+    return data;
+  };
+  const full = githubWorld({ created }), cut = githubWorld({ created, tamper: clampTo(cdate) });
+  const a = await snapOf(full), b = await snapOf(cut);
+  assert(b.total === cut.expectedAll && b.total === a.total && b.days.length === a.days.length && b.days[0].date === "2025-01-01" && b.days.every((d, i) => d.date === a.days[i].date && d.contributionCount === a.days[i].contributionCount), "a first calendar that starts on the creation day changed the numbers");
+  assert(b.days.filter((d) => d.date < cdate).every((d) => d.contributionCount === 0), "days before the account existed are not zero");
+  await rejects(() => snapOf(githubWorld({ created, tamper: clampTo("2025-04-01") })), /not the whole requested period 2025-03-05 to 2025-12-31/, "first calendar starting after the creation day");
+  const hole = (q, data) => { clampTo(cdate)(q, data); const c = data.user?.y2025; if (c) for (const wk of c.contributionCalendar.weeks) wk.contributionDays = wk.contributionDays.filter((x) => x.date !== "2025-06-15"); return data; };
+  await rejects(() => snapOf(githubWorld({ created, tamper: hole })), /day\(s\) missing between 2025-06-14 and 2025-06-16/, "a day missing after the creation day");
+  void fetchContributions;
+  return "queries carry explicit from/to (1 Jan..31 Dec, the current year up to the run instant); the first calendar may start on the creation day (same numbers), but a later start or a missing day after it is rejected";
+});
+
+await check("63 reference limits (yongkya23 method): boundary cells counted twice, no calendar validation; Fayren counts each day once", async () => {
+  // The reference (.github/scripts/career-card.mjs) flattens every week of every yearly calendar and only filters by date range.
+  const referenceDays = async (w) => {
+    const years = [2025, 2026], parts = years.map((yr) => `y${yr}: contributionsCollection(from:"${yr}-01-01T00:00:00Z", to:"${yr}-12-31T23:59:59Z") { contributionCalendar { weeks { contributionDays { date contributionCount } } } }`);
+    const res = await w.fetch("https://api.github.com/graphql", { method: "POST", headers: { Authorization: `bearer ${TOKEN}` }, body: JSON.stringify({ query: `query { user { ${parts.join("\n")} } }`, variables: {} }) });
+    const cal = (await res.json()).data.user;
+    return Object.values(cal).flatMap((c) => c.contributionCalendar.weeks.flatMap((x) => x.contributionDays)).filter((d) => d.date >= w.created.slice(0, 10) && d.date <= w.today).sort((a, b) => a.date.localeCompare(b.date));
+  };
+  const boundary = (d) => d >= "2025-12-28" && d <= "2026-01-03";
+  // GitHub-shaped boundary weeks that carry the neighbouring year's real counts (not verifiable live from here)
+  const leaky = githubWorld({ pub: (d) => (boundary(d) ? 3 : defaultPub(d)) });
+  leaky.outside = (d) => leaky.count(d);
+  const ref = (await referenceDays(leaky)), refTotal = ref.reduce((a, d) => a + d.contributionCount, 0), dup = ref.length - new Set(ref.map((d) => d.date)).size;
+  const mine = await snapOf(leaky);
+  assert(refTotal > leaky.expectedAll && dup === 7, `fixture: the reference method should double count the 7 boundary days (total ${refTotal} vs ${leaky.expectedAll}, ${dup} duplicates)`);
+  assert(mine.total === leaky.expectedAll && new Set(mine.days.map((d) => d.date)).size === mine.days.length, "Fayren double counted");
+  // and without a calendar check the reference would draw whatever a damaged answer contains
+  const damaged = githubWorld({ tamper: (q, data) => { const c = data.user?.y2026?.contributionCalendar; if (c) c.weeks = c.weeks.slice(0, -4); return data; } });
+  const refDamaged = await referenceDays(damaged);
+  assert(refDamaged.length < ord(TODAY) - ord("2025-03-02") + 1, "fixture: the damaged answer should be shorter");
+  await rejects(() => snapOf(damaged), /missing/, "Fayren must refuse a truncated calendar");
+  return `reference: ${refTotal} (${dup} days counted twice, truncated data accepted); Fayren: ${mine.total}, damaged data refused`;
+});
+
+// =====================================================================================
+// 64  determinism: the run never reached an outside service
+await check("64 no test used the network: nothing reached the real fetch, in this process or in any child process", () => {
+  const seen = existsSync(NET_LOG) ? readFileSync(NET_LOG, "utf8").split("\n").filter(Boolean) : [];
+  assert(!seen.length, `${seen.length} request(s) reached the real fetch: ${[...new Set(seen)].join(", ")}`);
+  return "every request in the run came from a test stub (in-process and child processes)";
 });
 
 // ---------- report ----------
